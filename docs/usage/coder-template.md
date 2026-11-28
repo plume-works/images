@@ -19,23 +19,29 @@ This page is for the administrator of the Coder host.
 
 ## Pushing the template
 
-Nothing pushes it automatically.
+`.github/workflows/coder-template.yml` pushes `templates/coder/` as template `plume-works` to both of the
+maintainer's Coder servers whenever it changes on `main`, and on a manual run from `main`
+([ADR 0025](../adr/0025-template-deployed-from-main.md)). Each push adds a version named after its commit and makes it
+active; a server that fails does not hold back the other, and re-running its job retries it. Its name and description
+come from the front matter of the template's README.
 
-See https://coder.com/docs/install/cli/ on how to install coder cli. TLDR; for linux/macos
+The servers are reachable only over the maintainer's tailnet. What the workflow needs, outside this repository:
 
-```bash
-curl -fsSL https://coder.com/install.sh | sh
-```
+- **Tailscale:** a federated identity (workload identity) for this repository's GitHub Actions, allowed tag
+  `tag:ci`, whose client ID and audience are the repository variables `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE`. The
+  tailnet policy lets `tag:ci` reach the servers on port 443, through the subnet route they sit behind, and resolves
+  their names with split DNS.
+- **GitHub:** one environment per server, `coder-amd64` and `coder-arm64`, each limited to the `main` branch, with
+  secret `CODER_SESSION_TOKEN`: a token of a template administrator on that server (`coder tokens create`). Renew it
+  before it expires; an expired token fails only that server's job.
 
-From a clean checkout:
+To push by hand, for example under a scratch name for the manual check, install the
+[Coder CLI](https://coder.com/docs/install/cli/) and, from a clean checkout:
 
 ```sh
 coder login https://coder.example.com
-coder templates push plume-works -d templates/coder -m "<commit or change>" -y
+coder templates push <name> -d templates/coder -m "<commit or change>" -y
 ```
-
-The first push creates the template; later pushes add a version and make it active. Its name and description
-come from the front matter of the template's README.
 
 `main.tf` pins the image by digest, and Renovate's "plume-works images" pull request moves it as soon as
 `edge` moves, merging itself once its checks pass.

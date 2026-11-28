@@ -1,0 +1,66 @@
+name: coder-template
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'templates/coder/**'
+      - '.github/workflows/coder-template.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    name: push (${{ matrix.environment }})
+    # A manual run on another branch must not deploy an unmerged template.
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      # One unreachable server must not hold back the other.
+      fail-fast: false
+      matrix:
+        include:
+          - environment: coder-amd64
+            url: https://coder.infra.antonmatosov.com
+          - environment: coder-arm64
+            url: https://coder-arm.infra.antonmatosov.com
+    runs-on: ubuntu-26.04
+    environment:
+      name: ${{ matrix.environment }}
+      url: ${{ matrix.url }}/templates/plume-works
+    # Runs queue rather than cancel, so a server never stops mid-push; a queued run is replaced by a newer one.
+    concurrency:
+      group: coder-template-${{ matrix.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      # Tailscale workload identity federation: no long-lived Tailscale key is stored in GitHub.
+      id-token: write
+    timeout-minutes: 15
+    env:
+      CODER_URL: ${{ matrix.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The Coder servers are reachable only on the home network.
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:ci
+          # Linux nodes ignore subnet routes unless asked; the servers sit behind one.
+          args: --accept-routes
+
+      # The CLI comes from the server it pushes to, so its version always matches that server's.
+      - name: Download the Coder CLI
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/coder" "$CODER_URL/bin/coder-linux-amd64"
+          chmod +x "$RUNNER_TEMP/coder"
+
+      - name: Push the template
+        env:
+          CODER_SESSION_TOKEN: ${{ secrets.CODER_SESSION_TOKEN }}
+        run: |
+          "$RUNNER_TEMP/coder" templates push plume-works -d templates/coder \
+            -m "$(git log -1 --format='%h %s')" -y
