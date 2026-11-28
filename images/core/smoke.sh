@@ -90,7 +90,9 @@ pass "git obtains a credential from GH_TOKEN or GITHUB_TOKEN through gh, as root
 # per-user background service behind (whose fixed port root's and dev's would contend for).
 for user in root dev; do
   says '^No MCP servers configured' as "$user" 'claude mcp list' || fail "claude has MCP servers as $user"
-  says '^No plugins installed' as "$user" 'claude plugin list' || fail "claude has plugins as $user"
+  # Built-in plugins ship inside the claude binary; only installed ones would come from the image.
+  says '^\[\]$' as "$user" 'claude plugin list --json | jq -c "map(select(.id | endswith(\"@builtin\") | not))"' \
+    || fail "claude has plugins as $user"
   says '"loggedIn": false' as "$user" 'claude auth status' || fail "claude is signed in as $user"
   for args in 'mcp list:^No MCP servers configured' 'plugin list:^No plugins found' 'auth list:^No authenticated integrations'; do
     says "${args#*:}" as "$user" "timeout 60 opencode --standalone ${args%%:*}" || fail "opencode ${args%%:*} is not empty as $user"
