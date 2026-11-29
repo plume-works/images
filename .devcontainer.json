@@ -8,7 +8,7 @@
 		"source=dc-${devcontainerId}-containerd,target=/var/lib/containerd,type=volume",
 		"source=dc-${devcontainerId}-home,target=/home/dev,type=volume"
 	],
-	"postCreateCommand": "uv run pre-commit install",
+	"postCreateCommand": "uv run pre-commit install && CLAUDE_INSTALL_REPO_PLUGINS=true REPO_DIR=${containerWorkspaceFolder} python3 images/coder-template/claude/claude-repo-plugins",
 
 	// The image's metadata already sets the remote user (dev) and installs the Claude Code extension.
 	"customizations": {
