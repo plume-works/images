@@ -25,7 +25,7 @@ RUN userdel --remove ubuntu \
 
 # GitHub CLI from the release tarball: the apt repository keeps only the newest version, so it cannot be pinned.
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v(?<version>.+)$
-ARG GH_VERSION=2.105.0
+ARG GH_VERSION=2.106.0
 RUN a=$(dpkg --print-architecture); f="gh_${GH_VERSION}_linux_$a.tar.gz"; d=$(mktemp -d) \
  && base="https://github.com/cli/cli/releases/download/v${GH_VERSION}" \
  && curl -fsSL "$base/$f" -o "$d/$f" \
