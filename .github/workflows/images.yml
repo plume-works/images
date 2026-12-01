@@ -34,7 +34,7 @@ jobs:
       pass: ${{ steps.filter.outputs.pass }}
     steps:
       - id: filter
-        uses: anton-matosov/actions/paths-filter@73e15d296bbe58ac1fe04f0bc201c3001d669e19 # v1.0.0
+        uses: anton-matosov/actions/paths-filter@10da9b45004d2939ebbe1d98cb8bb71d28071768 # v1.0.1
         with:
           force: ${{ github.event_name == 'workflow_dispatch' }}
           filters: |
@@ -151,6 +151,6 @@ jobs:
     permissions: {}
     timeout-minutes: 10
     steps:
-      - uses: anton-matosov/actions/ci-finished@73e15d296bbe58ac1fe04f0bc201c3001d669e19 # v1.0.0
+      - uses: anton-matosov/actions/ci-finished@10da9b45004d2939ebbe1d98cb8bb71d28071768 # v1.0.1
         with:
           needs: ${{ toJSON(needs) }}
