@@ -120,7 +120,7 @@ RUN d=$(mktemp -d) \
 # mise refuses self-update while /usr/local/lib/mise/.disable-self-update exists beside its binary (ADR 0013),
 # and the setting stops it advising an update it cannot do.
 # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
-ARG MISE_VERSION=2026.11.14
+ARG MISE_VERSION=2026.11.15
 RUN case "$(uname -m)" in x86_64) p=x64 ;; aarch64) p=arm64 ;; esac; f="mise-v${MISE_VERSION}-linux-$p-musl"; d=$(mktemp -d) \
  && base="https://github.com/jdx/mise/releases/download/v${MISE_VERSION}" \
  && curl -fsSL "$base/$f" -o "$d/$f" \
