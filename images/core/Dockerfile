@@ -192,7 +192,7 @@ ARG BUILDX_VERSION=0.39.1
 # renovate: datasource=deb depName=docker-compose-plugin extractVersion=^(?<version>[^-]+)-
 ARG COMPOSE_VERSION=5.8.1
 # renovate: datasource=deb depName=containerd.io versioning=deb extractVersion=^(?<version>[^~]+)~
-ARG CONTAINERD_VERSION=2.4.2-4
+ARG CONTAINERD_VERSION=2.4.3-1
 RUN install -m0755 -d /etc/apt/keyrings \
  && curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc \
  && . /etc/os-release \
