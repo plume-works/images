@@ -51,6 +51,10 @@ Delete superseded ADRs in the same PR that introduces replacement. List old deci
 
 Log every finding a reviewer dismissed, and end the task with a report of them for a human to review.
 
+## Branches
+
+NEVER commit on a harness-generated branch (`worktree-*` or `claude/*`). Before the first edit, create a work branch with `/agentdev:git-new-branch`, named from the user's request by that skill's "Choose the Name" rules.
+
 ## PR
 
 NEVER PUT DIFFS into PR body, description, comments.
