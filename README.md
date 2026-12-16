@@ -71,6 +71,8 @@ and check:
    version), and the file is still there, while a `docker pull`ed image is gone
    ([ADR 0014](docs/adr/0014-no-engine-storage-volumes.md)).
 7. Stopping the workspace finishes within the 60-second grace period, without Docker killing the container.
+8. A running workspace comes back after the Docker host reboots (or `sudo systemctl restart docker` on it): the
+   agent reconnects and the agent services are active again.
 
 ### Linting
 

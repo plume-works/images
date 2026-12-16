@@ -224,6 +224,12 @@ resource "docker_container" "workspace" {
   # systemd's shutdown signal, and time for the inner Docker engine to stop its containers.
   stop_signal           = "SIGRTMIN+3"
   destroy_grace_seconds = 60
+  # The same grace when the Docker host shuts down, where Docker otherwise kills the container after 10 seconds.
+  stop_timeout = 60
+
+  # Brings a running workspace back after the Docker host reboots: Coder does not start it again by itself. A
+  # stopped workspace has no container, so this never revives one.
+  restart = "unless-stopped"
 
   # The only two things the template puts into the container; coder-agent.service reads them.
   # A Coder access URL on localhost means the host.
