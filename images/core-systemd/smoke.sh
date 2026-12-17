@@ -35,6 +35,11 @@ state=$(docker exec -u dev -e XDG_RUNTIME_DIR=/run/user/1000 "$container" system
 [ "$state" = running ] || fail "dev's user manager is '$state', not running"
 pass "dev's systemd user manager runs at boot without a login"
 
+agent=$(docker exec -u dev "$container" sh -c \
+  'ssh -V && eval "$(ssh-agent -a /tmp/smoke-agent.sock)" >/dev/null && ssh-add -l; ssh-agent -k >/dev/null' 2>&1) || true
+grep -q 'The agent has no identities' <<<"$agent" || fail "the SSH client cannot start an agent and query it: $agent"
+pass "the SSH client starts an agent and ssh-add reaches it"
+
 # Without --all, list-timers shows only the timers that are scheduled to fire.
 timers=$(in_container systemctl list-timers --no-legend --no-pager)
 for t in apt-daily.timer apt-daily-upgrade.timer motd-news.timer; do
