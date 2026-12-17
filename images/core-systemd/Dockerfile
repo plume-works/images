@@ -6,8 +6,10 @@ FROM ${BASE_IMAGE}
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # dbus-user-session and libpam-systemd: what dev's per-user manager needs. From the core image's apt snapshot.
+# openssh-client is here, not in mise.toml: mise's only OpenSSH source is its experimental conda backend.
 RUN apt-get update --error-on=any \
  && apt-get install -y --no-install-recommends systemd systemd-sysv dbus dbus-user-session libpam-systemd \
+      openssh-client \
  && rm -rf /var/lib/apt/lists/*
 
 COPY journald.conf /etc/systemd/journald.conf.d/10-container.conf
