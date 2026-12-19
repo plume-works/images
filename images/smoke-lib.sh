@@ -23,13 +23,13 @@ in_container() { docker exec "$container" "$@"; }
 
 # wait_system_running EXEC...: the system's state once systemd has settled, read through EXEC (a command prefix
 # that runs a command in the container). PID 1 answers on the bus only after a moment; until then
-# is-system-running prints nothing. The timeout runs inside the container: one around the exec would not stop a
-# hung exec.
+# is-system-running prints nothing or "offline", which it also prints before PID 1 has marked itself booted.
+# The timeout runs inside the container: one around the exec would not stop a hung exec.
 wait_system_running() {
   local state=""
   for _ in $(seq 30); do
     state=$("$@" timeout 120 systemctl is-system-running --wait 2>/dev/null) || true
-    [ -n "$state" ] && break
+    [ -n "$state" ] && [ "$state" != offline ] && break
     sleep 1
   done
   echo "$state"
