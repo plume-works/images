@@ -13,6 +13,10 @@ fail() {
   echo "FAIL: $*" >&2
   # PID 1's console output: the only record of a boot that never brought the journal up.
   [ -z "$container" ] || docker logs --tail 50 "$container" >&2 2>&1 || true
+  if [ -n "$container" ]; then
+    { echo "== DEBUG"; docker inspect -f '{{json .State}}' "$container"
+      docker exec "$container" sh -c 'ps -eo pid,stat,wchan:30,comm; cat /proc/1/status | head -12; ls -la /run /run/systemd; cat /proc/self/mountinfo; cat /proc/1/cgroup; ls /sys/fs/cgroup; cat /sys/fs/cgroup/cgroup.controllers; uname -a; cat /proc/1/stack' ; uname -a; docker version; } >&2 2>&1 || true
+  fi
   if [ -n "$container" ] && [ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" = true ]; then
     docker exec "$container" systemctl --failed --no-pager >&2 || true
     if declare -F dump_extra >/dev/null; then dump_extra >&2 || true; fi
@@ -52,7 +56,7 @@ boot() {
   if [ "${1:-}" = again ]; then
     docker start "$container" >/dev/null
   else
-    docker run -d --name "$container" --privileged -v /var/lib/docker -v /var/lib/containerd "${image:?set by the caller}" >/dev/null
+    docker run -d -e SYSTEMD_LOG_LEVEL=debug -e SYSTEMD_LOG_TARGET=console --name "$container" --privileged -v /var/lib/docker -v /var/lib/containerd "${image:?set by the caller}" >/dev/null
   fi
   local state
   state=$(wait_system_running in_container)
