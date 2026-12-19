@@ -6,3 +6,6 @@ FROM ${BASE_IMAGE}
 # editor's own keep-alive command replaces it).
 # No lifecycle commands and no mounts: the volumes are the consumer's choice (see docs/usage/devcontainer-base.md).
 LABEL devcontainer.metadata='[{"remoteUser":"dev","overrideCommand":false,"customizations":{"vscode":{"extensions":["anthropic.claude-code"]}}}]'
+
+# Plugin marketplaces clone over HTTPS, which the image's gh credential helper serves; there are no SSH keys.
+ENV CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1
