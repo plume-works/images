@@ -110,6 +110,9 @@ pass "systemd is PID 1"
 [ "$(in_devcontainer id -un)" = dev ] || fail "commands run as $(in_devcontainer id -un), not dev"
 pass "the remote user is dev"
 
+[ "$(in_devcontainer printenv CLAUDE_CODE_PLUGIN_PREFER_HTTPS)" = 1 ] || fail "Claude plugins do not prefer HTTPS"
+pass "Claude plugins prefer HTTPS"
+
 in_devcontainer docker pull -q hello-world >/dev/null
 in_devcontainer docker run --rm hello-world | grep 'Hello from Docker!' >/dev/null || fail "a container did not run"
 pass "Docker runs a container"
