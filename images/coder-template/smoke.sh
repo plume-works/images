@@ -257,10 +257,11 @@ as_dev systemctl --user set-environment CLAUDE_PREAPPROVE_REMOTE_CONTROL=true CL
 as_dev systemctl --user start agent-services.target
 as_dev systemctl --user is-failed --quiet claude-repo-plugins.service ||
   fail "installing the repository's plugins does not fail on a plugin that cannot be installed"
-as_dev journalctl --user -u claude-repo-plugins.service --no-pager -q -o cat |
-  grep -q '^error: could not install the plugin missing@nowhere: ' || fail "the failed plugin is not named in the journal"
-as_dev journalctl --user -u claude-repo-plugins.service --no-pager -q -o cat |
-  grep -q "^error: could not add the marketplace broken: KeyError: 'repo'$" ||
+journal=$(as_dev journalctl --user -u claude-repo-plugins.service --no-pager -q -o cat) ||
+  fail "the plugin install's journal could not be read"
+grep -q '^error: could not install the plugin missing@nowhere: ' <<<"$journal" ||
+  fail "the failed plugin is not named in the journal"
+grep -q "^error: could not add the marketplace broken: KeyError: 'repo'$" <<<"$journal" ||
   fail "the malformed marketplace is not named in the journal"
 claude_has "$plugins" '.plugins | has("smoke@smoke-market")' || fail "a failed plugin stopped the others' installs"
 for u in claude-default-settings.service claude-pre-approval.service; do
