@@ -11,6 +11,8 @@ pass() { echo "ok: $*"; }
 
 fail() {
   echo "FAIL: $*" >&2
+  # PID 1's console output: the only record of a boot that never brought the journal up.
+  [ -z "$container" ] || docker logs --tail 50 "$container" >&2 2>&1 || true
   if [ -n "$container" ] && [ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" = true ]; then
     docker exec "$container" systemctl --failed --no-pager >&2 || true
     if declare -F dump_extra >/dev/null; then dump_extra >&2 || true; fi
