@@ -158,7 +158,7 @@ module "code-server" {
   agent_id = coder_agent.main.id
   folder   = local.repo_dir
   # renovate: datasource=github-releases depName=coder/code-server
-  install_version = "4.150.0"
+  install_version = "4.151.0"
 }
 
 # OpenCode's server (API and web UI), run by opencode.service on localhost:4096. OpenCode cannot run under a path
@@ -187,7 +187,7 @@ resource "coder_app" "opencode" {
 resource "docker_image" "main" {
   # Renovate proposes digest bumps: its terraform manager reads a docker_image name only as a literal string, so
   # keep the reference here, not in a local or variable.
-  name         = "ghcr.io/plume-works/coder-template:edge@sha256:1df78866f9f8788d492774ee2eb3420b91e665c8043ee88470f0e6e4c49b60a3"
+  name         = "ghcr.io/plume-works/coder-template:edge@sha256:0a4e61d041133056a180810180389a8a314ee9a41d803136295c7b4b0aa5993a"
   keep_locally = true
 }
 
