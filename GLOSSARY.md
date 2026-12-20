@@ -5,7 +5,7 @@ Container images published by plume-works for running and developing software wi
 ## Language
 
 **Core image**:
-An image holding development toolchains, a Docker engine and the Claude Code and OpenCode command-line tools, used directly by CI jobs and as the root every other image here is built on.
+An image holding only what the images themselves need, a Docker engine, mise and the Claude Code and OpenCode command-line tools, used directly by CI jobs and as the root every other image here is built on. A repository's toolchains come from its mise.toml.
 _Avoid_: Tools image, base image, CI image
 
 **mise.toml**:
@@ -31,6 +31,10 @@ _Avoid_: Devcontainer image, devcontainer runtime
 **Agent service**:
 A long-running app (such as OpenCode's server or Claude remote control) that the Coder template image runs for the workspace user once the Coder agent has handed over its environment.
 _Avoid_: User service, background agent
+
+**Workspace trust**:
+The Coder template's choice, on by default, to treat the workspace as the sandbox and trust its cloned repository: Claude Code trusts it, and mise installs the tools its mise.toml lists.
+_Avoid_: Claude trust, trusted checkout
 
 **Claude pre-approval**:
 Answering Claude Code's first-run questions for the workspace user before Claude Code asks them: its onboarding.

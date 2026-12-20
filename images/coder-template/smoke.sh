@@ -51,7 +51,7 @@ password="smoke-password-$RANDOM$RANDOM"
 cat >"$work/agent-init.sh" <<EOF
 #!/usr/bin/env sh
 set -eu
-{ id -un; cat "\$CODER_AGENT_TOKEN_FILE"; } >/home/dev/agent-saw
+{ id -un; cat "\$CODER_AGENT_TOKEN_FILE"; echo "\$PATH"; } >/home/dev/agent-saw
 git init -q /home/dev/repo
 git -C /home/dev/repo -c user.name=smoke -c user.email=smoke@example.com commit -q --allow-empty -m init
 export REPO_DIR=/home/dev/repo SMOKE_VAR=$var OPENCODE_PASSWORD=$password CLAUDE_CODE_OAUTH_TOKEN=smoke-not-a-token
@@ -89,6 +89,10 @@ wait_for 60 as_dev grep -qx started /home/dev/agent-saw || fail "the Coder agent
 [ "$(as_dev sed -n 1p /home/dev/agent-saw)" = dev ] || fail "the Coder agent does not run as dev"
 [ "$(as_dev sed -n 2p /home/dev/agent-saw)" = "$token" ] || fail "the Coder agent did not read the token file"
 pass "the Coder agent runs as dev, reads its token from the uploaded file and reaches dev's user manager"
+case "$(as_dev sed -n 3p /home/dev/agent-saw)" in
+  /home/dev/.local/share/mise/shims:*) pass "the Coder agent has mise's shims first on PATH" ;;
+  *) fail "the Coder agent's PATH does not start with mise's shims: $(as_dev sed -n 3p /home/dev/agent-saw)" ;;
+esac
 
 as_dev systemctl --user is-active --quiet agent-services.target || fail "agent-services.target is not active"
 

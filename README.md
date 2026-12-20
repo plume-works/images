@@ -22,9 +22,9 @@ build cache, not images to pull.
 **Not a goal for now:** an image deployed as a service that takes coding requests from agents. It is a known
 future image, but the four images above should not grow features in anticipation of it.
 
-**Admission rule for the core image:** a build toolchain is added only when at least two plume-works repositories
-need it in CI. Interactive conveniences are added at the maintainer's discretion. Anything else belongs in the
-repository that needs it, in its `mise.toml`.
+**What the core image carries:** only what the images themselves need, plus interactive conveniences at the
+maintainer's discretion. A repository's toolchains belong in its own `mise.toml`
+([ADR 0025](docs/adr/0025-repository-tools-come-from-its-mise-toml.md)).
 
 ## Developing this repository
 

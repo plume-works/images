@@ -46,8 +46,10 @@ workspace is the sandbox. Switch them off only for really untrusted code; then C
 means not granted: nothing already granted is revoked. Claude's onboarding welcome is skipped either way.
 
 - **Claude remote control**: grants remote control's one-time consent, so it never waits on that prompt.
-- **Claude trust workspace**: trusts the cloned repository, so remote control and Claude sessions start in it
-  without a prompt, and approves the project MCP servers of every project in the workspace.
+- **Trust workspace**: trusts the cloned repository, so remote control and Claude sessions start in it
+  without a prompt, and approves the project MCP servers of every project in the workspace. It also trusts the
+  repository in mise and, at each start, installs the tools its `mise.toml` lists before the agent services
+  start; with it off, run `mise install` in the repository yourself.
 
 Remote control sessions run in Claude's auto permission mode.
 
@@ -55,13 +57,13 @@ Remote control sessions run in Claude's auto permission mode.
 
 **Auto-install enabled Claude plugins from repo**, on by default and changeable at any restart: at each start,
 every Claude plugin the repository's `.claude/settings.json` enables is installed for you, with the marketplaces
-it declares, so remote control sessions have them too. It is offered only with **Claude trust workspace** on;
+it declares, so remote control sessions have them too. It is offered only with **Trust workspace** on;
 with trust off, nothing is installed. Off installs nothing new and removes nothing.
 
 ## First-time setup
 
 Run `claude` in the repository and `/login` with your claude.ai subscription (accept the trust prompt if you
-switched **Claude trust workspace** off). Remote control starts on its own within 15 seconds. You do this once:
+switched **Trust workspace** off). Remote control starts on its own within 15 seconds. You do this once:
 sign-ins live in your home directory.
 
 ## What survives
