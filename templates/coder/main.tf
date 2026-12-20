@@ -83,14 +83,14 @@ data "coder_parameter" "claude_trust_workspace" {
   mutable      = false
 }
 
-# Acted on at each start (claude-repo-plugins.service); off installs nothing new and removes nothing. Offered only
-# while the repository is trusted: installing its plugins grants more than trusting it.
+# Acted on at each start and every 10 minutes (claude-repo-plugins.timer); off installs or updates nothing and
+# removes nothing. Offered only while the repository is trusted: installing its plugins grants more than trusting it.
 data "coder_parameter" "claude_install_repo_plugins" {
   count        = tobool(data.coder_parameter.claude_trust_workspace.value) ? 1 : 0
   name         = "claude_install_repo_plugins"
   order        = 5
   display_name = "Auto-install enabled Claude plugins from repo"
-  description  = "At each start, install for you every Claude plugin the repository's .claude/settings.json enables, with the marketplaces it declares."
+  description  = "At each start, install for you every Claude plugin the repository's .claude/settings.json enables, with the marketplaces it declares, and keep them updated."
   type         = "bool"
   default      = "true"
   mutable      = true

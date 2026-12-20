@@ -1,0 +1,8 @@
+[Unit]
+Description=Keep the Claude plugins the cloned repository enables updated
+PartOf=agent-services.target
+
+[Timer]
+# Counted from the end of the last run, the workspace start's included; a timer stays put while its unit is active,
+# hence no RemainAfterExit on the service.
+OnUnitInactiveSec=10min
