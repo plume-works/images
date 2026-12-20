@@ -43,9 +43,9 @@ token="smoke-agent-token-$RANDOM$RANDOM"
 var="smoke-imported-$RANDOM$RANDOM"
 password="smoke-password-$RANDOM$RANDOM"
 
-# A stand-in for coder_agent.init_script. It records what the agent would see, then runs
-# what the template's startup script runs: clone a repository (here: create one), install its mise.toml's tools,
-# then the hand-off.
+# A stand-in for coder_agent.init_script. It records what the agent would see, then runs the main path of the
+# template's startup script: clone a repository (here: create one), install its mise.toml's tools, then the
+# hand-off. The startup script's trust-off and failure branches are left to the README's manual check.
 # The imported variables stand for Coder user secrets and the template's agent variables, with both Claude
 # pre-approval choices on. CLAUDE_CODE_OAUTH_TOKEN is a secret a user may well define for terminal use, and it
 # would stop remote control.
@@ -100,7 +100,8 @@ esac
 
 as_dev systemctl --user is-active --quiet agent-services.target || fail "agent-services.target is not active"
 
-service_jq=$(as_dev systemd-run --user --wait --pipe --quiet -p WorkingDirectory=/home/dev/repo jq --version) || true
+# Through sh, so the unit's own PATH finds jq: systemd-run resolves a bare name with the caller's PATH.
+service_jq=$(as_dev systemd-run --user --wait --pipe --quiet -p WorkingDirectory=/home/dev/repo sh -c 'jq --version') || true
 [ "$service_jq" = jq-1.7.1 ] || fail "a service under dev's user manager runs jq '$service_jq', not the repository's 1.7.1"
 pass "the repository's mise.toml tools are installed before the hand-off, and agent services resolve them"
 

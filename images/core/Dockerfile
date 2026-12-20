@@ -77,8 +77,8 @@ RUN d=$(mktemp -d) \
  && rm -rf "$d"
 
 # mise installs a repository's tools from its mise.toml (ADR 0025) into the installing user's own home, so root
-# never writes to dev's. dev's shims, then root's, come first on PATH everywhere the no-self-update variables below are set;
-# sudo's secure_path leaves them out. A shim resolves the tool in the store of whoever runs it.
+# never writes to dev's. sudo's secure_path leaves mise's shims out. A shim resolves the tool in the store of
+# whoever runs it.
 # mise refuses self-update while /usr/local/lib/mise/.disable-self-update exists beside its binary (ADR 0013),
 # and the setting stops it advising an update it cannot do.
 # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
