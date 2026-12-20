@@ -8,7 +8,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # step skips TLS peer checks for the snapshot host; apt still checks the archive's signatures and hashes.
 # --error-on=any: apt otherwise ignores a failed index download and installs from what it already has.
 # renovate: datasource=custom.ubuntu-snapshot depName=ubuntu-snapshot versioning=regex:^(?<major>\d{8})T(?<minor>\d{6})Z$
-ARG UBUNTU_SNAPSHOT_VERSION=20261219T035702Z
+ARG UBUNTU_SNAPSHOT_VERSION=20261219T135610Z
 # jq and btop are interactive conveniences outside the admission rule below. tmux: the Coder template image runs
 # its agent services inside it (ADR 0015).
 RUN echo "APT::Snapshot \"${UBUNTU_SNAPSHOT_VERSION}\";" > /etc/apt/apt.conf.d/50snapshot \
@@ -25,7 +25,7 @@ RUN userdel --remove ubuntu \
 
 # GitHub CLI from the release tarball: the apt repository keeps only the newest version, so it cannot be pinned.
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v(?<version>.+)$
-ARG GH_VERSION=2.107.0
+ARG GH_VERSION=2.108.0
 RUN a=$(dpkg --print-architecture); f="gh_${GH_VERSION}_linux_$a.tar.gz"; d=$(mktemp -d) \
  && base="https://github.com/cli/cli/releases/download/v${GH_VERSION}" \
  && curl -fsSL "$base/$f" -o "$d/$f" \
@@ -115,7 +115,7 @@ RUN sed -i "s|^PATH=\"|PATH=\"$MISE_DATA_DIR/shims:|" /etc/environment \
 # them, so the signer is checked: the last field of the VALIDSIG status line is the signing key's primary
 # fingerprint, whether the primary key or a subkey made the signature.
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.349
+ARG CLAUDE_CODE_VERSION=2.1.351
 RUN case "$(uname -m)" in x86_64) p=linux-x64 ;; aarch64) p=linux-arm64 ;; esac; d=$(mktemp -d) \
  && fpr=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE \
  && base="https://downloads.claude.ai/claude-code-releases/${CLAUDE_CODE_VERSION}" \
