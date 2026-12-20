@@ -132,13 +132,15 @@ jobs:
 
       - name: Tag every image for both architectures
         env:
-          TAG: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'edge' }}
+          TAGS: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('edge edge-{0}', github.sha) }}
         run: |
           # If the registry fails partway, some images carry the new tag; re-run the job.
           # Assign first: a failed command substitution in a for list does not stop bash -e.
           images=$(.github/scripts/images.sh)
           for img in $images; do
-            docker buildx imagetools create -t "$REGISTRY/$img:$TAG" \
+            tag_args=()
+            for tag in $TAGS; do tag_args+=(-t "$REGISTRY/$img:$tag"); done
+            docker buildx imagetools create "${tag_args[@]}" \
               "$REGISTRY/$img@$(jq -r --arg i "$img" '.[$i]' "$RUNNER_TEMP/digests/amd64.json")" \
               "$REGISTRY/$img@$(jq -r --arg i "$img" '.[$i]' "$RUNNER_TEMP/digests/arm64.json")"
           done
