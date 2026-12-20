@@ -114,18 +114,18 @@ done
 pass "mise refuses to update itself, as root, as dev and in a fresh login"
 
 # An interactive shell, since that is where start-up files could reorder PATH.
-shims=/home/dev/.local/share/mise/shims
+shims=/home/dev/.local/share/mise/shims:/root/.local/share/mise/shims
 for how in "as root" "as dev" "su -l dev -c"; do
   path=$($how 'bash -ic "echo \$PATH" 2>/dev/null') || fail "no interactive shell ($how)"
   case "$path" in
     "$shims":*) ;;
-    *) fail "PATH in an interactive shell does not start with mise's shims: '$path' ($how)" ;;
+    *) fail "PATH in an interactive shell does not start with dev's and root's mise shims: '$path' ($how)" ;;
   esac
 done
 case "$(su dev -c 'sudo -n sh -c "echo \$PATH"')" in
   *mise*) fail "sudo's PATH holds mise's shims" ;;
 esac
-pass "mise's shims come first on PATH as root, as dev and in a fresh login, and not under sudo"
+pass "dev's, then root's, mise shims come first on PATH as root, as dev and in a fresh login, and not under sudo"
 
 # A jq older than the image's, unpinned by Renovate: it only has to differ from the image's own. The [env]
 # entry makes the file one mise runs only once trusted, as plain [tools] pins are not.

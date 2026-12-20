@@ -77,7 +77,7 @@ RUN d=$(mktemp -d) \
  && rm -rf "$d"
 
 # mise installs a repository's tools from its mise.toml (ADR 0025) into the installing user's own home, so root
-# never writes to dev's. dev's shims come first on PATH everywhere the no-self-update variables below are set;
+# never writes to dev's. dev's shims, then root's, come first on PATH everywhere the no-self-update variables below are set;
 # sudo's secure_path leaves them out. A shim resolves the tool in the store of whoever runs it.
 # mise refuses self-update while /usr/local/lib/mise/.disable-self-update exists beside its binary (ADR 0013),
 # and the setting stops it advising an update it cannot do.
@@ -93,15 +93,17 @@ RUN case "$(uname -m)" in x86_64) p=x64 ;; aarch64) p=arm64 ;; esac; f="mise-v${
  && touch /usr/local/lib/mise/.disable-self-update \
  && printf '[settings]\ndisable_update_warning = true\n' > /etc/mise/config.toml \
  && rm -rf "$d"
-ARG MISE_SHIMS=/home/dev/.local/share/mise/shims
-ENV PATH=$MISE_SHIMS:$PATH
+# Root's shims follow dev's for the image's own environment and logins; environment.d serves only dev's services.
+ARG DEV_SHIMS=/home/dev/.local/share/mise/shims
+ARG ROOT_SHIMS=/root/.local/share/mise/shims
+ENV PATH=$DEV_SHIMS:$ROOT_SHIMS:$PATH
 # /etc/environment takes no variable references, so its PATH gets the shims spelled out; environment.d expands
 # the literal ${PATH}.
 # hadolint ignore=SC2016
-RUN sed -i "s|^PATH=\"|PATH=\"$MISE_SHIMS:|" /etc/environment \
- && grep -q "^PATH=\"$MISE_SHIMS:" /etc/environment \
+RUN sed -i "s|^PATH=\"|PATH=\"$DEV_SHIMS:$ROOT_SHIMS:|" /etc/environment \
+ && grep -q "^PATH=\"$DEV_SHIMS:$ROOT_SHIMS:" /etc/environment \
  && install -d /etc/environment.d \
- && printf 'PATH=%s:${PATH}\n' "$MISE_SHIMS" > /etc/environment.d/50-mise.conf
+ && printf 'PATH=%s:${PATH}\n' "$DEV_SHIMS" > /etc/environment.d/50-mise.conf
 
 # --- Agent CLIs -------------------------------------------------------------------------------------------
 # Installed bare: no settings, plugins, skills, MCP servers or credentials. Turning self-updating off is part
