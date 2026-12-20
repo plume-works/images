@@ -115,13 +115,21 @@ pass "with both Claude pre-approval choices on, onboarding, consent, trust and e
 plugins=.claude/plugins/installed_plugins.json
 claude_has "$plugins" '.plugins | has("smoke@smoke-market") and (has("off@smoke-market") | not)' ||
   fail "the plugin the repository enables is not installed, or the one it leaves off is"
-as_dev systemctl --user is-active --quiet claude-repo-plugins.service || fail "installing the repository's plugins failed"
+[ "$(as_dev systemctl --user show -p Result --value claude-repo-plugins.service)" = success ] ||
+  fail "installing the repository's plugins failed"
 pass "with the repository plugins choice on, the plugins the repository enables are installed"
 # As at every workspace restart: the user settings are written over, and the marketplace and plugin are already there.
 as_dev systemctl --user restart claude-default-settings.service claude-pre-approval.service claude-repo-plugins.service ||
   fail "installing the repository's plugins fails when they are already installed"
 claude_has "$plugins" '.plugins | has("smoke@smoke-market")' || fail "a restart lost the installed plugin"
 pass "a restart installs the repository's plugins again over the ones already there"
+[ "$(as_dev systemctl --user show -p NextElapseUSecMonotonic --value claude-repo-plugins.timer)" != infinity ] ||
+  fail "no run of the repository's plugins is scheduled"
+as_dev sed -i s/1.0.0/1.0.1/ "/home/dev/repo/my market/smoke/.claude-plugin/plugin.json"
+as_dev systemctl --user start claude-repo-plugins.service || fail "a scheduled run of the repository's plugins failed"
+claude_has "$plugins" '.plugins["smoke@smoke-market"][0].version == "1.0.1"' ||
+  fail "a scheduled run did not update the plugin the repository enables"
+pass "a scheduled run updates the plugins the repository enables"
 
 # opencode_pid: the OpenCode server's PID, when it is the live process in the pane of socket opencode, and still
 # in opencode.service (so systemd supervises and stops it).

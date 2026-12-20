@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # enabledPlugins in a repository's .claude/settings.json does not install a plugin, and no session here answers
 # the prompt that would. It runs at each start: the Claude default settings then replace the user settings, which
-# drops what an install declares there, though the installed plugins stay on disk.
+# drops what an install declares there, though the installed plugins stay on disk. A timer reruns it to keep them
+# updated, since Claude Code's own plugin updates run only when a session starts.
 import json
 import os
 import subprocess
@@ -38,17 +39,29 @@ def steps(repo: Path) -> list:
     settings_file = repo / '.claude' / 'settings.json'
     settings = json.loads(settings_file.read_text()) if settings_file.is_file() else {}
     enabled = [plugin for plugin, on in (settings.get('enabledPlugins') or {}).items() if on is True]
-    todo = [
-        (f'add the marketplace {name}', partial(add_marketplace, entry, repo))
+    markets = {
+        name: partial(add_marketplace, entry, repo)
         for name, entry in (settings.get('extraKnownMarketplaces') or {}).items()
-    ]
+    }
     if any(plugin.endswith(f'@{OFFICIAL}') for plugin in enabled):
-        todo.append((f'add the marketplace {OFFICIAL}', partial(claude_plugin, 'marketplace', 'add', OFFICIAL_SOURCE)))
-    todo += [
-        (f'install the plugin {plugin}', partial(claude_plugin, 'install', plugin, '--scope', 'user'))
-        for plugin in enabled
+        markets[OFFICIAL] = partial(claude_plugin, 'marketplace', 'add', OFFICIAL_SOURCE)
+    # Adding a marketplace already on disk does not refresh it, nor installing a plugin already installed update it.
+    # No -y: a marketplace's changed install command is left for a person to accept.
+    return [
+        *((f'add the marketplace {name}', add) for name, add in markets.items()),
+        *(
+            (f'update the marketplace {name}', partial(claude_plugin, 'marketplace', 'update', name))
+            for name in markets
+        ),
+        *(
+            (f'install the plugin {plugin}', partial(claude_plugin, 'install', plugin, '--scope', 'user'))
+            for plugin in enabled
+        ),
+        *(
+            (f'update the plugin {plugin}', partial(claude_plugin, 'update', plugin, '--scope', 'user'))
+            for plugin in enabled
+        ),
     ]
-    return todo
 
 
 def report(what: str, e: Exception) -> None:
