@@ -16,9 +16,9 @@ non-root user `dev` (UID 1000, passwordless sudo, in the `docker` group) exists 
 
 A repository lists its tools in its `mise.toml`
 ([ADR 0025](../adr/0025-repository-tools-come-from-its-mise-toml.md)). `mise install` in the checkout trusts it
-and installs them into one place in dev's home, for root and dev alike. mise's shims come first on `PATH`, so inside
-the checkout its pinned versions win, and elsewhere the image's own tools answer; commands run under `sudo` always
-get the image's own. mise does not update itself; a newer image brings a newer mise.
+and installs them into the installing user's own home. dev's mise shims come first on `PATH`, so inside the
+checkout its pinned versions win, and elsewhere the image's own tools answer; commands run under `sudo` always get
+the image's own. mise does not update itself; a newer image brings a newer mise.
 
 git authenticates to GitHub through the GitHub CLI wherever `GH_TOKEN` or `GITHUB_TOKEN` is set.
 
@@ -28,12 +28,13 @@ gets the versions of that day; a newer image moves the snapshot. The snapshot is
 
 ## A repository's tools in a CI job
 
-Nothing installs them when a job container starts, so the job does, after checking out:
+Nothing installs them when a job container starts, so the job does, after checking out. GitHub points the job's
+`HOME` away from dev's, so the step also puts the job's own shims on `PATH` for the later steps:
 
 ```yaml
     steps:
       - uses: actions/checkout@<sha> # v5
-      - run: mise install
+      - run: mise install && echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
       - run: uv run pytest
 ```
 

@@ -140,6 +140,11 @@ done
 [ "$(su -l dev -c 'cd /tmp/checkout-dev && jq --version')" = jq-1.7.1 ] ||
   fail "in a fresh login of dev, the trusted checkout's jq does not take precedence"
 pass "mise install with no terminal trusts a checkout, and its tools take precedence there and only there, as dev and as root"
+
+[ -d /root/.local/share/mise/installs/jq/1.7.1 ] || fail "root's mise install did not go to root's own home"
+owned=$(find /home/dev -user root)
+[ -z "$owned" ] || fail "root's mise install left files owned by root in dev's home: $owned"
+pass "root's mise install goes to root's own home and leaves dev's untouched"
 CHECKS
 
 docker run --rm -i --privileged -v /var/lib/docker "$image" bash -s <<'CHECKS'

@@ -76,10 +76,9 @@ RUN d=$(mktemp -d) \
  && echo /usr/local/bin/fish >> /etc/shells \
  && rm -rf "$d"
 
-# mise installs a repository's tools from its mise.toml (ADR 0025). Its data sits at one absolute path in dev's
-# home, so every user, and root in a CI job whose HOME GitHub points elsewhere, shares the same shims. The shims
-# come first on PATH everywhere the no-self-update variables below are set; sudo's secure_path leaves them out,
-# so commands run under sudo use the image's own tools.
+# mise installs a repository's tools from its mise.toml (ADR 0025) into the installing user's own home, so root
+# never writes to dev's. dev's shims come first on PATH everywhere the no-self-update variables below are set;
+# sudo's secure_path leaves them out. A shim resolves the tool in the store of whoever runs it.
 # mise refuses self-update while /usr/local/lib/mise/.disable-self-update exists beside its binary (ADR 0013),
 # and the setting stops it advising an update it cannot do.
 # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
@@ -94,17 +93,15 @@ RUN case "$(uname -m)" in x86_64) p=x64 ;; aarch64) p=arm64 ;; esac; f="mise-v${
  && touch /usr/local/lib/mise/.disable-self-update \
  && printf '[settings]\ndisable_update_warning = true\n' > /etc/mise/config.toml \
  && rm -rf "$d"
-ENV MISE_DATA_DIR=/home/dev/.local/share/mise
-ENV PATH=$MISE_DATA_DIR/shims:$PATH
+ARG MISE_SHIMS=/home/dev/.local/share/mise/shims
+ENV PATH=$MISE_SHIMS:$PATH
 # /etc/environment takes no variable references, so its PATH gets the shims spelled out; environment.d expands
 # the literal ${PATH}.
 # hadolint ignore=SC2016
-RUN sed -i "s|^PATH=\"|PATH=\"$MISE_DATA_DIR/shims:|" /etc/environment \
- && grep -q "^PATH=\"$MISE_DATA_DIR/shims:" /etc/environment \
- && echo "MISE_DATA_DIR=$MISE_DATA_DIR" >> /etc/environment \
+RUN sed -i "s|^PATH=\"|PATH=\"$MISE_SHIMS:|" /etc/environment \
+ && grep -q "^PATH=\"$MISE_SHIMS:" /etc/environment \
  && install -d /etc/environment.d \
- && printf 'MISE_DATA_DIR=%s\nPATH=%s/shims:${PATH}\n' "$MISE_DATA_DIR" "$MISE_DATA_DIR" \
-      > /etc/environment.d/50-mise.conf
+ && printf 'PATH=%s:${PATH}\n' "$MISE_SHIMS" > /etc/environment.d/50-mise.conf
 
 # --- Agent CLIs -------------------------------------------------------------------------------------------
 # Installed bare: no settings, plugins, skills, MCP servers or credentials. Turning self-updating off is part
