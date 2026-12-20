@@ -17,6 +17,8 @@ go there, since a home is filled from the image only once and would freeze them.
   image.
 - Keeping mise's tools and every user tool directory off `PATH`. Every user, service and CI step would have to
   turn mise on before it could use a repository's tools.
+- Bun in the image as the default for every Node and npm tool, with Node left out until something needed it. Which
+  runtime a repository's JavaScript tools use is the repository's choice.
 - Installing the image's own tools through mise too. A repository's mise.toml would then change what the image
   itself runs.
 - Keeping mise's tools outside the home. Every rebuild would reinstall them from scratch.
