@@ -9,7 +9,7 @@ An image holding only what the images themselves need, a Docker engine, mise and
 _Avoid_: Tools image, base image, CI image
 
 **mise.toml**:
-The file in which a repository lists the tools its work needs that the core image does not carry, for the image's mise to install into the user's home.
+The file in which a repository lists the tools its work needs, which mise installs wherever the repository is checked out.
 _Avoid_: Tool manifest, `.tool-versions`, a mise configuration
 
 **Core systemd image**:
@@ -33,7 +33,7 @@ A long-running app (such as OpenCode's server or Claude remote control) that the
 _Avoid_: User service, background agent
 
 **Workspace trust**:
-The Coder template's choice, on by default, to treat the workspace as the sandbox and trust its cloned repository: Claude Code trusts it, and mise installs the tools its mise.toml lists.
+The Coder template's choice to treat the workspace as the sandbox and trust its cloned repository: Claude Code trusts it, and mise installs the tools its mise.toml lists.
 _Avoid_: Claude trust, trusted checkout
 
 **Claude pre-approval**:

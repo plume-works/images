@@ -44,7 +44,8 @@ var="smoke-imported-$RANDOM$RANDOM"
 password="smoke-password-$RANDOM$RANDOM"
 
 # A stand-in for coder_agent.init_script. It records what the agent would see, then runs
-# what the template's startup script runs: clone a repository (here: create one), then the hand-off.
+# what the template's startup script runs: clone a repository (here: create one), install its mise.toml's tools,
+# then the hand-off.
 # The imported variables stand for Coder user secrets and the template's agent variables, with both Claude
 # pre-approval choices on. CLAUDE_CODE_OAUTH_TOKEN is a secret a user may well define for terminal use, and it
 # would stop remote control.
@@ -56,6 +57,7 @@ git init -q /home/dev/repo
 git -C /home/dev/repo -c user.name=smoke -c user.email=smoke@example.com commit -q --allow-empty -m init
 export REPO_DIR=/home/dev/repo SMOKE_VAR=$var OPENCODE_PASSWORD=$password CLAUDE_CODE_OAUTH_TOKEN=smoke-not-a-token
 export CLAUDE_PREAPPROVE_REMOTE_CONTROL=true CLAUDE_PREAPPROVE_TRUST_WORKSPACE=true CLAUDE_INSTALL_REPO_PLUGINS=true
+(cd /home/dev/repo && mise install -q </dev/null)
 bash -c 'systemctl --user import-environment \$(compgen -e) && systemctl --user start agent-services.target'
 echo started >>/home/dev/agent-saw
 exec sleep infinity
@@ -77,6 +79,8 @@ echo '{"name": "smoke-market", "owner": {"name": "smoke"},
 echo '{"name": "smoke", "version": "1.0.0"}' >"$market/smoke/.claude-plugin/plugin.json"
 echo '{"extraKnownMarketplaces": {"smoke-market": {"source": {"source": "directory", "path": "my market"}}},
   "enabledPlugins": {"smoke@smoke-market": true, "off@smoke-market": false}}' >"$work/repo/.claude/settings.json"
+# A jq unpinned by Renovate: it only has to differ from the image's own. The [env] entry needs trust.
+printf '[env]\nSMOKE = "1"\n[tools]\njq = "1.7.1"\n' >"$work/repo/mise.toml"
 tar -C "$work" -c --owner=1000 --group=1000 repo | docker cp -a - "$container:/home/dev"
 
 docker stop -t 60 "$container" >/dev/null
@@ -95,6 +99,10 @@ case "$(as_dev sed -n 3p /home/dev/agent-saw)" in
 esac
 
 as_dev systemctl --user is-active --quiet agent-services.target || fail "agent-services.target is not active"
+
+service_jq=$(as_dev systemd-run --user --wait --pipe --quiet -p WorkingDirectory=/home/dev/repo jq --version) || true
+[ "$service_jq" = jq-1.7.1 ] || fail "a service under dev's user manager runs jq '$service_jq', not the repository's 1.7.1"
+pass "the repository's mise.toml tools are installed before the hand-off, and agent services resolve them"
 
 claude_has() { as_dev jq -e "$2" "/home/dev/$1" >/dev/null; }
 claude_has .claude.json '.hasCompletedOnboarding == true' || fail "Claude's onboarding is not marked completed"

@@ -127,16 +127,19 @@ case "$(su dev -c 'sudo -n sh -c "echo \$PATH"')" in
 esac
 pass "mise's shims come first on PATH as root, as dev and in a fresh login, and not under sudo"
 
-# A jq older than the image's, unpinned by Renovate: it only has to differ from the image's own.
+# A jq older than the image's, unpinned by Renovate: it only has to differ from the image's own. The [env]
+# entry makes the file one mise runs only once trusted, as plain [tools] pins are not.
 system_jq=$(jq --version)
 for user in dev root; do
   checkout=/tmp/checkout-$user
-  as "$user" "mkdir $checkout && cd $checkout && echo '[tools]' >mise.toml && echo 'jq = \"1.7.1\"' >>mise.toml && mise install -q" \
+  as "$user" "mkdir $checkout && cd $checkout && printf '[env]\nSMOKE = \"1\"\n[tools]\njq = \"1.7.1\"\n' >mise.toml && mise install -q </dev/null" \
     || fail "mise install from a mise.toml fails as $user"
   [ "$(as "$user" "cd $checkout && jq --version")" = jq-1.7.1 ] || fail "the checkout's jq does not take precedence as $user"
   [ "$(as "$user" 'cd / && jq --version')" = "$system_jq" ] || fail "outside the checkout, jq is not the image's as $user"
 done
-pass "mise install trusts a checkout, and its tools take precedence there and only there, as dev and as root"
+[ "$(su -l dev -c 'cd /tmp/checkout-dev && jq --version')" = jq-1.7.1 ] ||
+  fail "in a fresh login of dev, the trusted checkout's jq does not take precedence"
+pass "mise install with no terminal trusts a checkout, and its tools take precedence there and only there, as dev and as root"
 CHECKS
 
 docker run --rm -i --privileged -v /var/lib/docker "$image" bash -s <<'CHECKS'
