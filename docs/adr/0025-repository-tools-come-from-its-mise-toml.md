@@ -6,17 +6,18 @@ chooses and pins its tools without waiting for a new image, and the image does n
 repository's needs.
 
 Wherever a repository is checked out — a workspace, a dev container or a CI job — its tools are installed from
-its mise.toml and take precedence over the image's own, for every user except root. In a workspace, installing
-is part of workspace trust. The installed tools persist with the home directory; the image's own tools never
-go there, since a home is filled from the image only once and would freeze them.
+its mise.toml and take precedence over the image's own, except under sudo. In a workspace, installing is part
+of workspace trust. The installed tools persist with the home directory, and mise's are the one user tool
+directory on `PATH`: an exception to [ADR 0012](0012-nothing-under-home.md), which keeps the image's own tools
+out of the homes.
 
 ## Considered Options
 
 - An admission rule: a toolchain joins the core image once two repositories need it in CI, and mise is only
   for what the rule keeps out. The image grew with every repository's needs, and a tool moved only with a new
   image.
-- Keeping mise's tools and every user tool directory off `PATH`. Every user, service and CI step would have to
-  turn mise on before it could use a repository's tools.
+- Keeping mise's tools off `PATH`, like every other user tool directory. Every user, service and CI step would
+  have to turn mise on before it could use a repository's tools.
 - Installing the image's own tools through mise too. A repository's mise.toml would then change what the image
   itself runs.
 - Keeping mise's tools outside the home. Every rebuild would reinstall them from scratch.

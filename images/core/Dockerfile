@@ -47,7 +47,7 @@ RUN for host in github.com gist.github.com; do \
 # --- Tools ------------------------------------------------------------------------------------------------
 # Only what the images themselves need, plus interactive conveniences; a repository's toolchains come from its
 # mise.toml (ADR 0025). Everything lands in /usr/local or /opt, never under a home directory: a home volume is
-# filled from the image only once, so anything installed there would freeze at that day's version.
+# filled from the image only once, so anything installed there would freeze at that day's version (ADR 0012).
 
 # Git LFS from the release tarball, newer than Ubuntu's.
 # renovate: datasource=github-releases depName=git-lfs/git-lfs extractVersion=^v(?<version>.+)$
