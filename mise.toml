@@ -1,0 +1,5 @@
+# bun: images/devcontainer-base/smoke.sh runs the devcontainer CLI with bunx where there is no Node.
+[tools]
+uv = "0.13.17"
+bun = "1.4.5"
+op = "2.44.0"

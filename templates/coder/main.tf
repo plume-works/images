@@ -76,8 +76,8 @@ data "coder_parameter" "claude_remote_control" {
 data "coder_parameter" "claude_trust_workspace" {
   name         = "claude_trust_workspace"
   order        = 4
-  display_name = "Claude trust workspace"
-  description  = "Workspace-wide (the workspace is the sandbox): trust the cloned repository in Claude, and approve every project's MCP servers. Switch off for really untrusted code."
+  display_name = "Trust workspace"
+  description  = "Workspace-wide (the workspace is the sandbox): trust the cloned repository in Claude and mise, approve every project's MCP servers, and at each start install the tools its mise.toml lists. Switch off for really untrusted code."
   type         = "bool"
   default      = "true"
   mutable      = false
@@ -120,20 +120,25 @@ resource "coder_agent" "main" {
   # Runs as dev in bash (compgen is a bash builtin). Coder secrets are in its environment, so the clone can use
   # GITHUB_TOKEN through the image's git credential helper. The whole environment is imported, not a named list,
   # so that a new Coder secret never needs a template change (ADR 0002).
-  # A failed clone does not stop the hand-off: the agent services start anyway, and the script then exits non-zero
-  # so Coder shows the startup script as failed, with the reason in its log.
+  # The repository's tools are installed before the hand-off, so the agent services start with them; mise install
+  # trusts the checkout. A failed clone or install does not stop the hand-off: the agent services start anyway, and
+  # the script then exits non-zero so Coder shows the startup script as failed, with the reason in its log.
   startup_script_behavior = "blocking"
   startup_script          = <<-EOT
     set -eu
-    cloned=true
+    ok=true
     if [ ! -d "$REPO_DIR/.git" ] && ! git clone $${REPO_BRANCH:+--branch "$REPO_BRANCH"} "$REPO_URL" "$REPO_DIR"; then
-      cloned=false
+      ok=false
       echo "ERROR: could not clone $REPO_URL$${REPO_BRANCH:+ at branch $REPO_BRANCH} into $REPO_DIR (see git's message above)." >&2
       echo "ERROR: starting the agent services anyway; clone the repository from a terminal." >&2
+    elif ${data.coder_parameter.claude_trust_workspace.value} && ! (cd "$REPO_DIR" && mise install); then
+      ok=false
+      echo "ERROR: could not install the tools $REPO_DIR's mise.toml lists (see mise's message above)." >&2
+      echo "ERROR: starting the agent services anyway; run mise install in $REPO_DIR from a terminal." >&2
     fi
     systemctl --user import-environment $(compgen -e)
     systemctl --user start agent-services.target
-    [ "$cloned" = true ]
+    [ "$ok" = true ]
   EOT
 
   display_apps {

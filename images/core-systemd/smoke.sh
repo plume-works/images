@@ -35,6 +35,13 @@ state=$(docker exec -u dev -e XDG_RUNTIME_DIR=/run/user/1000 "$container" system
 [ "$state" = running ] || fail "dev's user manager is '$state', not running"
 pass "dev's systemd user manager runs at boot without a login"
 
+user_path=$(docker exec -u dev -e XDG_RUNTIME_DIR=/run/user/1000 "$container" systemctl --user show-environment |
+  sed -n 's/^PATH=//p')
+case "$user_path" in
+  /home/dev/.local/share/mise/shims:*) pass "dev's user services get mise's shims first on PATH" ;;
+  *) fail "dev's user manager PATH does not start with mise's shims: $user_path" ;;
+esac
+
 agent=$(docker exec -u dev "$container" sh -c \
   'ssh -V && eval "$(ssh-agent -a /tmp/smoke-agent.sock)" >/dev/null && ssh-add -l; ssh-agent -k >/dev/null' 2>&1) || true
 grep -q 'The agent has no identities' <<<"$agent" || fail "the SSH client cannot start an agent and query it: $agent"

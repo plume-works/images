@@ -5,8 +5,8 @@
 
 ## What is in it
 
-- Ubuntu's Python (`python`, `python3`) and `uv`, Bun (there is no Node.js), CMake, Ninja, Git, Git LFS, GitHub CLI, fish, jq, tmux and btop.
-- [mise](https://mise.jdx.dev/), for the tools a repository needs that the image does not carry.
+- Ubuntu's Python (`python`, `python3`), Git, Git LFS, GitHub CLI, fish, jq, tmux and btop.
+- [mise](https://mise.jdx.dev/), for the tools a repository needs: its toolchains are not in the image.
 - The Claude Code and OpenCode command-line tools, installed bare: no settings, plugins, skills, MCP servers or
   credentials, and they never update themselves.
 - The Docker engine, CLI, Buildx and Compose.
@@ -14,16 +14,29 @@
 Every tool is installed system-wide, so it works wherever a CI system points `HOME`. The default user is root; a
 non-root user `dev` (UID 1000, passwordless sudo, in the `docker` group) exists for interactive use.
 
-mise is installed but not activated ([ADR 0024](../adr/0024-mise-for-tools-the-image-does-not-carry.md)). A
-repository lists its extra tools in its `mise.toml`, and `mise install` puts them in the user's home. They stay off
-`PATH` until the user activates mise (`mise activate` in a shell's start-up file) or runs them with `mise exec`, as
-a CI job does. mise does not update itself; a newer image brings a newer mise.
+A repository lists its tools in its `mise.toml`
+([ADR 0025](../adr/0025-repository-tools-come-from-its-mise-toml.md)). `mise install` in the checkout trusts it
+and installs them into the installing user's own home. dev's mise shims, then root's, come first on `PATH`, so inside the
+checkout its pinned versions win, and elsewhere the image's own tools answer; commands run under `sudo` always get
+the image's own. mise does not update itself; a newer image brings a newer mise.
 
 git authenticates to GitHub through the GitHub CLI wherever `GH_TOKEN` or `GITHUB_TOKEN` is set.
 
 apt installs from the same dated Ubuntu archive snapshot the image was built from, so `apt-get install` in a job
 gets the versions of that day; a newer image moves the snapshot. The snapshot is set in
 `/etc/apt/apt.conf.d/50snapshot`: a job that needs the live archive deletes that file before `apt-get update`.
+
+## A repository's tools in a CI job
+
+Nothing installs them when a job container starts, so the job does, after checking out. GitHub points the job's
+`HOME` away from `/root`, so the step also puts the job's own shims on `PATH` for the later steps:
+
+```yaml
+    steps:
+      - uses: actions/checkout@<sha> # v5
+      - run: mise install && echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
+      - run: uv run pytest
+```
 
 ## Docker in a CI job
 

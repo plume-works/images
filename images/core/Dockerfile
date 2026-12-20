@@ -9,7 +9,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # --error-on=any: apt otherwise ignores a failed index download and installs from what it already has.
 # renovate: datasource=custom.ubuntu-snapshot depName=ubuntu-snapshot versioning=regex:^(?<major>\d{8})T(?<minor>\d{6})Z$
 ARG UBUNTU_SNAPSHOT_VERSION=20261219T135610Z
-# jq and btop are interactive conveniences outside the admission rule below. tmux: the Coder template image runs
+# jq and btop are interactive conveniences. tmux: the Coder template image runs
 # its agent services inside it (ADR 0015).
 RUN echo "APT::Snapshot \"${UBUNTU_SNAPSHOT_VERSION}\";" > /etc/apt/apt.conf.d/50snapshot \
  && no_ca=Acquire::https::snapshot.ubuntu.com::Verify-Peer=false \
@@ -44,10 +44,10 @@ RUN for host in github.com gist.github.com; do \
    && git config --system --add "credential.https://$host.helper" '!/usr/local/bin/gh auth git-credential'; \
     done
 
-# --- Toolchains -------------------------------------------------------------------------------------------
-# Everything lands in /usr/local or /opt, never under a home directory: a home volume is filled from the image
-# only once, so anything installed there would freeze at that day's version and shadow newer images.
-# Admission rule: a build toolchain is added only when at least two plume-works repositories need it in CI.
+# --- Tools ------------------------------------------------------------------------------------------------
+# Only what the images themselves need, plus interactive conveniences; a repository's toolchains come from its
+# mise.toml (ADR 0025). Everything lands in /usr/local or /opt, never under a home directory: a home volume is
+# filled from the image only once, so anything installed there would freeze at that day's version (ADR 0012).
 
 # Git LFS from the release tarball, newer than Ubuntu's.
 # renovate: datasource=github-releases depName=git-lfs/git-lfs extractVersion=^v(?<version>.+)$
@@ -62,49 +62,10 @@ RUN a=$(dpkg --print-architecture); f="git-lfs-linux-$a-v${GIT_LFS_VERSION}.tar.
  && git lfs install --system --skip-repo \
  && rm -rf "$d"
 
+# Python for the images' own scripts, which use the standard library only.
 RUN apt-get update --error-on=any \
  && apt-get install -y --no-install-recommends python3 python-is-python3 \
  && rm -rf /var/lib/apt/lists/*
-# With no Python of its own, uv uses Ubuntu's. A user's own extra Pythons and tools go to their home.
-# renovate: datasource=github-releases depName=astral-sh/uv
-ARG UV_VERSION=0.13.17
-RUN t="$(uname -m)-unknown-linux-gnu"; d=$(mktemp -d) \
- && u="https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-$t.tar.gz" \
- && curl -fsSL "$u" -o "$d/uv.tgz" \
- && echo "$(curl -fsSL "$u.sha256" | cut -d' ' -f1)  $d/uv.tgz" | sha256sum -c - \
- && tar -xzf "$d/uv.tgz" -C /usr/local/bin --strip-components=1 "uv-$t/uv" "uv-$t/uvx" \
- && rm -rf "$d"
-
-# Bun, which also covers the need for Node.js (not installed, ADR 0010).
-# renovate: datasource=github-releases depName=oven-sh/bun extractVersion=^bun-v(?<version>.+)$
-ARG BUN_VERSION=1.4.5
-RUN case "$(uname -m)" in x86_64) b=x64 ;; aarch64) b=aarch64 ;; esac; d=$(mktemp -d) \
- && base="https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERSION}" \
- && curl -fsSL "$base/bun-linux-$b.zip" -o "$d/bun-linux-$b.zip" \
- && sum=$(curl -fsSL "$base/SHASUMS256.txt" | grep " bun-linux-$b.zip\$" | cut -d' ' -f1) \
- && echo "${sum:?no checksum for bun-linux-$b.zip}  $d/bun-linux-$b.zip" | sha256sum -c - \
- && unzip -q "$d/bun-linux-$b.zip" -d "$d" \
- && install -m0755 "$d/bun-linux-$b/bun" /usr/local/bin/bun \
- && ln -s bun /usr/local/bin/bunx \
- && rm -rf "$d"
-
-# renovate: datasource=github-releases depName=Kitware/CMake extractVersion=^v(?<version>.+)$
-ARG CMAKE_VERSION=4.5.1
-RUN f="cmake-${CMAKE_VERSION}-linux-$(uname -m).tar.gz"; d=$(mktemp -d) \
- && base="https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}" \
- && curl -fsSL "$base/$f" -o "$d/$f" \
- && sum=$(curl -fsSL "$base/cmake-${CMAKE_VERSION}-SHA-256.txt" | grep " $f\$" | cut -d' ' -f1) \
- && echo "${sum:?no checksum for $f}  $d/$f" | sha256sum -c - \
- && tar -xzf "$d/$f" -C /usr/local --strip-components=1 --exclude='*/doc' --exclude='*/man' \
- && rm -rf "$d"
-
-# Ninja releases publish no checksums.
-# renovate: datasource=github-releases depName=ninja-build/ninja extractVersion=^v(?<version>.+)$
-ARG NINJA_VERSION=1.13.2
-RUN case "$(uname -m)" in x86_64) f=ninja-linux.zip ;; aarch64) f=ninja-linux-aarch64.zip ;; esac; d=$(mktemp -d) \
- && curl -fsSL "https://github.com/ninja-build/ninja/releases/download/v${NINJA_VERSION}/$f" -o "$d/$f" \
- && unzip -q "$d/$f" -d /usr/local/bin \
- && rm -rf "$d"
 
 # fish from upstream, newer than Ubuntu's. bash stays dev's shell.
 # renovate: datasource=github-releases depName=fish-shell/fish-shell
@@ -115,8 +76,9 @@ RUN d=$(mktemp -d) \
  && echo /usr/local/bin/fish >> /etc/shells \
  && rm -rf "$d"
 
-# mise, outside the admission rule: it is how a repository brings the tools the rule keeps out (ADR 0024).
-# The image never activates it, so what a user installs with it stays in their home and off PATH (ADR 0012).
+# mise installs a repository's tools from its mise.toml (ADR 0025) into the installing user's own home, so root
+# never writes to dev's. sudo's secure_path leaves mise's shims out. A shim resolves the tool in the store of
+# whoever runs it.
 # mise refuses self-update while /usr/local/lib/mise/.disable-self-update exists beside its binary (ADR 0013),
 # and the setting stops it advising an update it cannot do.
 # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
@@ -131,6 +93,17 @@ RUN case "$(uname -m)" in x86_64) p=x64 ;; aarch64) p=arm64 ;; esac; f="mise-v${
  && touch /usr/local/lib/mise/.disable-self-update \
  && printf '[settings]\ndisable_update_warning = true\n' > /etc/mise/config.toml \
  && rm -rf "$d"
+# Root's shims follow dev's for the image's own environment and logins; environment.d serves only dev's services.
+ARG DEV_SHIMS=/home/dev/.local/share/mise/shims
+ARG ROOT_SHIMS=/root/.local/share/mise/shims
+ENV PATH=$DEV_SHIMS:$ROOT_SHIMS:$PATH
+# /etc/environment takes no variable references, so its PATH gets the shims spelled out; environment.d expands
+# the literal ${PATH}.
+# hadolint ignore=SC2016
+RUN sed -i "s|^PATH=\"|PATH=\"$DEV_SHIMS:$ROOT_SHIMS:|" /etc/environment \
+ && grep -q "^PATH=\"$DEV_SHIMS:$ROOT_SHIMS:" /etc/environment \
+ && install -d /etc/environment.d \
+ && printf 'PATH=%s:${PATH}\n' "$DEV_SHIMS" > /etc/environment.d/50-mise.conf
 
 # --- Agent CLIs -------------------------------------------------------------------------------------------
 # Installed bare: no settings, plugins, skills, MCP servers or credentials. Turning self-updating off is part

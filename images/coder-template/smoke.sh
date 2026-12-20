@@ -43,19 +43,21 @@ token="smoke-agent-token-$RANDOM$RANDOM"
 var="smoke-imported-$RANDOM$RANDOM"
 password="smoke-password-$RANDOM$RANDOM"
 
-# A stand-in for coder_agent.init_script. It records what the agent would see, then runs
-# what the template's startup script runs: clone a repository (here: create one), then the hand-off.
+# A stand-in for coder_agent.init_script. It records what the agent would see, then runs the main path of the
+# template's startup script: clone a repository (here: create one), install its mise.toml's tools, then the
+# hand-off. The startup script's trust-off and failure branches are left to the README's manual check.
 # The imported variables stand for Coder user secrets and the template's agent variables, with both Claude
 # pre-approval choices on. CLAUDE_CODE_OAUTH_TOKEN is a secret a user may well define for terminal use, and it
 # would stop remote control.
 cat >"$work/agent-init.sh" <<EOF
 #!/usr/bin/env sh
 set -eu
-{ id -un; cat "\$CODER_AGENT_TOKEN_FILE"; } >/home/dev/agent-saw
+{ id -un; cat "\$CODER_AGENT_TOKEN_FILE"; echo "\$PATH"; } >/home/dev/agent-saw
 git init -q /home/dev/repo
 git -C /home/dev/repo -c user.name=smoke -c user.email=smoke@example.com commit -q --allow-empty -m init
 export REPO_DIR=/home/dev/repo SMOKE_VAR=$var OPENCODE_PASSWORD=$password CLAUDE_CODE_OAUTH_TOKEN=smoke-not-a-token
 export CLAUDE_PREAPPROVE_REMOTE_CONTROL=true CLAUDE_PREAPPROVE_TRUST_WORKSPACE=true CLAUDE_INSTALL_REPO_PLUGINS=true
+(cd /home/dev/repo && mise install -q </dev/null)
 bash -c 'systemctl --user import-environment \$(compgen -e) && systemctl --user start agent-services.target'
 echo started >>/home/dev/agent-saw
 exec sleep infinity
@@ -77,6 +79,8 @@ echo '{"name": "smoke-market", "owner": {"name": "smoke"},
 echo '{"name": "smoke", "version": "1.0.0"}' >"$market/smoke/.claude-plugin/plugin.json"
 echo '{"extraKnownMarketplaces": {"smoke-market": {"source": {"source": "directory", "path": "my market"}}},
   "enabledPlugins": {"smoke@smoke-market": true, "off@smoke-market": false}}' >"$work/repo/.claude/settings.json"
+# A jq unpinned by Renovate: it only has to differ from the image's own. The [env] entry needs trust.
+printf '[env]\nSMOKE = "1"\n[tools]\njq = "1.7.1"\n' >"$work/repo/mise.toml"
 tar -C "$work" -c --owner=1000 --group=1000 repo | docker cp -a - "$container:/home/dev"
 
 docker stop -t 60 "$container" >/dev/null
@@ -89,8 +93,17 @@ wait_for 60 as_dev grep -qx started /home/dev/agent-saw || fail "the Coder agent
 [ "$(as_dev sed -n 1p /home/dev/agent-saw)" = dev ] || fail "the Coder agent does not run as dev"
 [ "$(as_dev sed -n 2p /home/dev/agent-saw)" = "$token" ] || fail "the Coder agent did not read the token file"
 pass "the Coder agent runs as dev, reads its token from the uploaded file and reaches dev's user manager"
+case "$(as_dev sed -n 3p /home/dev/agent-saw)" in
+  /home/dev/.local/share/mise/shims:*) pass "the Coder agent has mise's shims first on PATH" ;;
+  *) fail "the Coder agent's PATH does not start with mise's shims: $(as_dev sed -n 3p /home/dev/agent-saw)" ;;
+esac
 
 as_dev systemctl --user is-active --quiet agent-services.target || fail "agent-services.target is not active"
+
+# Through sh, so the unit's own PATH finds jq: systemd-run resolves a bare name with the caller's PATH.
+service_jq=$(as_dev systemd-run --user --wait --pipe --quiet -p WorkingDirectory=/home/dev/repo sh -c 'jq --version') || true
+[ "$service_jq" = jq-1.7.1 ] || fail "a service under dev's user manager runs jq '$service_jq', not the repository's 1.7.1"
+pass "the repository's mise.toml tools are installed before the hand-off, and agent services resolve them"
 
 claude_has() { as_dev jq -e "$2" "/home/dev/$1" >/dev/null; }
 claude_has .claude.json '.hasCompletedOnboarding == true' || fail "Claude's onboarding is not marked completed"

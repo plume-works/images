@@ -91,10 +91,14 @@ up() {
 
 label=$(docker image inspect -f '{{index .Config.Labels "devcontainer.metadata"}}' "$image")
 jq -e '. == [{"remoteUser": "dev", "overrideCommand": false,
+              "onCreateCommand": "mise install", "postStartCommand": "mise install",
               "customizations": {"vscode": {"extensions": ["anthropic.claude-code"]}}}]' <<<"$label" >/dev/null ||
-  fail "the devcontainer metadata label is not exactly remote user, extension and overrideCommand: $label"
-pass "the metadata label carries exactly the remote user, the Claude Code extension and overrideCommand false"
+  fail "the devcontainer metadata label is not exactly remote user, extension, overrideCommand and mise install: $label"
+pass "the metadata label carries exactly the remote user, the Claude Code extension, overrideCommand false and mise install"
 
+# Versions of jq unpinned by Renovate: they only have to differ from the image's own and from each other. The
+# [env] entry makes the file one mise runs only once trusted, as plain [tools] pins are not.
+printf '[env]\nSMOKE = "1"\n[tools]\njq = "1.7.1"\n' >"$ws/mise.toml"
 write_config
 merged=$(devcontainer read-configuration --workspace-folder "$ws" --include-merged-configuration 2>/dev/null)
 jq -e '.mergedConfiguration.customizations.vscode[].extensions | index("anthropic.claude-code")' <<<"$merged" >/dev/null ||
@@ -109,6 +113,16 @@ pass "systemd is PID 1"
 
 [ "$(in_devcontainer id -un)" = dev ] || fail "commands run as $(in_devcontainer id -un), not dev"
 pass "the remote user is dev"
+
+[ "$(in_devcontainer jq --version)" = jq-1.7.1 ] || fail "the workspace's mise.toml tools were not installed on create"
+pass "the workspace's mise.toml tools are installed on create and take precedence"
+
+sed -i 's/1\.7\.1/1.8.0/' "$ws/mise.toml"
+docker stop -t 60 "$container" >/dev/null
+devcontainer up --workspace-folder "$ws" >/dev/null 2>"$ws/up.log" ||
+  { tail -n 40 "$ws/up.log" >&2; fail "devcontainer up of the stopped container failed"; }
+[ "$(in_devcontainer jq --version)" = jq-1.8.0 ] || fail "a changed mise.toml was not installed at the next start"
+pass "a changed mise.toml is installed at the next start of the same container"
 
 [ "$(in_devcontainer printenv CLAUDE_CODE_PLUGIN_PREFER_HTTPS)" = 1 ] || fail "Claude plugins do not prefer HTTPS"
 pass "Claude plugins prefer HTTPS"

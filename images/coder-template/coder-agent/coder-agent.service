@@ -11,6 +11,8 @@ User=dev
 # What the agent launches (its startup script, terminals, apps) reaches dev's systemd user manager with
 # `systemctl --user`: that talks to $XDG_RUNTIME_DIR/systemd/private.
 Environment=XDG_RUNTIME_DIR=/run/user/1000
+# A system service gets neither the image's environment nor /etc/environment: mise's shims first, as there.
+Environment=PATH=/home/dev/.local/share/mise/shims:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The agent reads its token from this file (CODER_AGENT_TOKEN_FILE), so it never sits in the unit or in
 # `docker inspect`.
 Environment=CODER_AGENT_TOKEN_FILE=/etc/coder/agent-token

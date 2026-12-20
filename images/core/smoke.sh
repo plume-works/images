@@ -27,7 +27,7 @@ pass "the homes of root and dev hold only shell start-up files"
 pass "dev is UID 1000 with bash and passwordless sudo"
 
 as() { if [ "$1" = root ]; then bash -c "$2"; else su "$1" -c "$2"; fi; }
-for tool in git gh git-lfs uv uvx python python3 bun bunx cmake ninja fish mise jq tmux btop claude opencode; do
+for tool in git gh git-lfs python python3 fish mise jq tmux btop claude opencode; do
   for user in root dev; do
     path=$(as "$user" "command -v $tool") || fail "$tool is not on $user's PATH"
     case "$(readlink -f "$path")" in
@@ -56,14 +56,6 @@ for py in python python3; do
   esac
 done
 pass "python and python3 are Ubuntu's ($(python3 --version))"
-venv_python=$(su dev -c 'cd "$(mktemp -d)" && uv venv -q v && readlink -f v/bin/python') \
-  || fail "uv venv fails as dev"
-case "$venv_python" in
-  /usr/bin/python3*) ;;
-  *) fail "uv venv as dev uses $venv_python, not Ubuntu's Python" ;;
-esac
-pass "uv venv as dev uses Ubuntu's Python ($venv_python)"
-
 for tool in node nodejs npm npx; do
   if command -v "$tool" >/dev/null; then fail "$tool is installed"; fi
 done
@@ -118,13 +110,41 @@ pass "self-updating is off for claude and opencode, as root, as dev and in a fre
 
 for how in "as root" "as dev" "su -l dev -c"; do
   says 'cannot update' $how 'timeout 60 mise self-update --yes' || fail "mise self-update is not refused ($how)"
-  # An interactive shell, since that is where start-up files would activate mise.
+done
+pass "mise refuses to update itself, as root, as dev and in a fresh login"
+
+# An interactive shell, since that is where start-up files could reorder PATH.
+shims=/home/dev/.local/share/mise/shims:/root/.local/share/mise/shims
+for how in "as root" "as dev" "su -l dev -c"; do
   path=$($how 'bash -ic "echo \$PATH" 2>/dev/null') || fail "no interactive shell ($how)"
   case "$path" in
-    "" | *mise*) fail "PATH in an interactive shell is '$path' ($how)" ;;
+    "$shims":*) ;;
+    *) fail "PATH in an interactive shell does not start with dev's and root's mise shims: '$path' ($how)" ;;
   esac
 done
-pass "mise refuses to update itself and puts nothing on PATH, as root, as dev and in a fresh login"
+case "$(su dev -c 'sudo -n sh -c "echo \$PATH"')" in
+  *mise*) fail "sudo's PATH holds mise's shims" ;;
+esac
+pass "dev's, then root's, mise shims come first on PATH as root, as dev and in a fresh login, and not under sudo"
+
+# A jq older than the image's, unpinned by Renovate: it only has to differ from the image's own. The [env]
+# entry makes the file one mise runs only once trusted, as plain [tools] pins are not.
+system_jq=$(jq --version)
+for user in dev root; do
+  checkout=/tmp/checkout-$user
+  as "$user" "mkdir $checkout && cd $checkout && printf '[env]\nSMOKE = \"1\"\n[tools]\njq = \"1.7.1\"\n' >mise.toml && mise install -q </dev/null" \
+    || fail "mise install from a mise.toml fails as $user"
+  [ "$(as "$user" "cd $checkout && jq --version")" = jq-1.7.1 ] || fail "the checkout's jq does not take precedence as $user"
+  [ "$(as "$user" 'cd / && jq --version')" = "$system_jq" ] || fail "outside the checkout, jq is not the image's as $user"
+done
+[ "$(su -l dev -c 'cd /tmp/checkout-dev && jq --version')" = jq-1.7.1 ] ||
+  fail "in a fresh login of dev, the trusted checkout's jq does not take precedence"
+pass "mise install with no terminal trusts a checkout, and its tools take precedence there and only there, as dev and as root"
+
+[ -d /root/.local/share/mise/installs/jq/1.7.1 ] || fail "root's mise install did not go to root's own home"
+owned=$(find /home/dev -user root)
+[ -z "$owned" ] || fail "root's mise install left files owned by root in dev's home: $owned"
+pass "root's mise install goes to root's own home and leaves dev's untouched"
 CHECKS
 
 docker run --rm -i --privileged -v /var/lib/docker "$image" bash -s <<'CHECKS'
