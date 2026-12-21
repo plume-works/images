@@ -1,4 +1,4 @@
-# Untagged images are kept: one edge moved off looks the same as one a failed run left behind.
+# Untagged images can go because every edge keeps its edge-<sha> tag (docs/adr/0026-every-edge-keeps-a-commit-tag.md).
 # On a schedule, not on pull request close: a run still publishing at close would put pr-N back.
 name: ghcr-cleanup
 
@@ -42,12 +42,15 @@ jobs:
           echo "packages=$(paste -sd, - <<<"$images")" >> "$GITHUB_OUTPUT"
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
 
-      - name: Delete the stale pr-N tags
-        if: steps.list.outputs.tags != ''
+      - name: Delete the stale pr-N tags and every untagged image
         uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
         with:
           packages: ${{ steps.list.outputs.packages }}
           delete-tags: ${{ steps.list.outputs.tags }}
+          delete-untagged: true
+          # Longer than a build plus the 1-day life of its digest artifacts: a run, or a re-run of its publish job,
+          # may still tag what it pushed by digest.
+          older-than: 2 days
           # Safety net: a pr-N index can share per-architecture images with edge.
-          exclude-tags: edge
+          exclude-tags: edge,edge-*
           dry-run: ${{ inputs.dry-run || false }}

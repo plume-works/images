@@ -63,6 +63,13 @@ repos:
         language: system
         types: [dockerfile]
 
+      - id: script-tests
+        name: script tests
+        entry: python3 -m unittest discover --start-directory .github/scripts
+        language: system
+        files: ^\.github/scripts/.+\.py$
+        pass_filenames: false
+
       - id: actionlint
         name: actionlint
         entry: uv run actionlint

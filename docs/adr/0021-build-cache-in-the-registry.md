@@ -12,5 +12,5 @@ beside its tags. Every CI run reads and writes it, pull requests and `main` alik
 ## Consequences
 
 - The cache tags are visible in each image's package.
-- A superseded cache stays as an untagged version, like the other untagged images the cleanup keeps.
+- A superseded cache becomes an untagged version, which the cleanup deletes ([ADR 0026](0026-every-edge-keeps-a-commit-tag.md)).
 - Pull requests and `main` share one cache per image and architecture, so each overwrites the other's.
