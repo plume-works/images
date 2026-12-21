@@ -1,5 +1,7 @@
 import json
+import os
 import subprocess
+import tempfile
 import unittest
 from unittest import mock
 
@@ -109,6 +111,68 @@ class InspectTest(unittest.TestCase):
             self.assertEqual(publish.built_from('ghcr.io/o/core:edge'), 'A')
         with inspect_returns(0, stdout=provenance('A', 'B')), self.assertRaises(RuntimeError):
             publish.built_from('ghcr.io/o/core:edge')
+
+
+class CompareTest(unittest.TestCase):
+    def test_asks_whether_the_new_commit_is_ahead_of_the_old(self):
+        for status, expected in (('ahead', True), ('identical', True), ('behind', False), ('diverged', False)):
+            with (
+                mock.patch.dict(os.environ, {'GITHUB_REPOSITORY': 'o/r'}),
+                mock.patch.object(publish, 'run', return_value=f'{status}\n') as run,
+            ):
+                self.assertIs(publish.is_newer_or_same('OLD', 'NEW'), expected)
+                self.assertEqual(run.call_args.args[:3], ('gh', 'api', 'repos/o/r/compare/OLD...NEW'))
+
+
+class MainTest(unittest.TestCase):
+    def test_finishes_a_partial_set_from_existing_index_and_this_build(self):
+        R = 'ghcr.io/o'
+        children = {'amd64': {'core': 'c1', 'core-systemd': 's1'}, 'arm64': {'core': 'c2', 'core-systemd': 's2'}}
+
+        def index(ref):
+            if ref == f'{R}/core:edge-A':
+                return ('sha256:core-A', {'c1-image', 'c2-image'})
+            if ref.endswith(':edge-A'):
+                return None
+            digest = ref.split('@')[1]
+            return (digest, {f'{digest}-image'})
+
+        def run(*cmd):
+            if cmd[0] == '.github/scripts/images.sh':
+                return 'core\ncore-systemd\n'
+            if cmd[0] == 'gh':
+                return 'ahead\n'
+            created.append(cmd[4:])
+            return ''
+
+        created = []
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, 'digests'))
+            for arch, digests in children.items():
+                with open(os.path.join(tmp, 'digests', f'{arch}.json'), 'w') as f:
+                    json.dump(digests, f)
+            env = {'REGISTRY': R, 'RUNNER_TEMP': tmp, 'GITHUB_REPOSITORY': 'o/r'}
+            with (
+                mock.patch.dict(os.environ, env),
+                mock.patch.object(publish, 'run', side_effect=run),
+                mock.patch.object(publish, 'index', side_effect=index),
+                mock.patch.object(publish, 'built_from', return_value='X'),
+            ):
+                self.assertEqual(publish.main(['edge', 'A']), 0)
+        self.assertEqual(
+            created,
+            [
+                ('-t', f'{R}/core:edge', f'{R}/core@sha256:core-A'),
+                (
+                    '-t',
+                    f'{R}/core-systemd:edge-A',
+                    '-t',
+                    f'{R}/core-systemd:edge',
+                    f'{R}/core-systemd@s1',
+                    f'{R}/core-systemd@s2',
+                ),
+            ],
+        )
 
 
 if __name__ == '__main__':
