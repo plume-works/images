@@ -15,7 +15,7 @@ commit, so CI, workspaces and dev containers always have the same toolchain.
 
 All four are published for `linux/amd64` and `linux/arm64`. The tags are `edge` (the latest tested `main`;
 it moves on all four images together, and only when every image passes on both architectures), `edge-<sha>` (the
-`edge` built from that `main` commit, kept forever) and `pr-N` (a pull request, deleted two weeks after it closes).
+images built from that `main` commit, kept forever) and `pr-N` (a pull request, deleted two weeks after it closes).
 Untagged images are deleted ([ADR 0026](docs/adr/0026-every-edge-keeps-a-commit-tag.md)). There are no version tags:
 pin by tag and digest, `<image>:edge@sha256:<digest>`, and let Renovate propose digest bumps. The `cache-amd64` and `cache-arm64` tags are CI's
 build cache, not images to pull.
