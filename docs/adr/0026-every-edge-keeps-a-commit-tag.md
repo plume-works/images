@@ -19,5 +19,6 @@ build caches.
 ## Consequences
 
 - Tags pile up, one per image for each publish from `main`, for as long as the images exist.
-- The `edge` images published before this decision were tagged with their commits once, read from the build
-  record each carries; any that could not be matched to a commit were deleted.
+- Every `edge` published from `main`, including those before this decision, carries its `edge-<sha>` tag.
+- A commit is published as `edge` at most once: rebuilding a commit that already has its `edge-<sha>` tag leaves
+  `edge` and that tag where they are.
