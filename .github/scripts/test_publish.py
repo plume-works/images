@@ -1,5 +1,9 @@
+import json
+import subprocess
 import unittest
+from unittest import mock
 
+import publish
 from publish import Refused, plan
 
 IMAGES = ['core', 'core-systemd', 'coder-template', 'devcontainer-base']
@@ -52,6 +56,59 @@ class PlanTest(unittest.TestCase):
     def test_first_publish_ever_moves_edge(self):
         steps = self.plan(published(build('1'), []), build('1'), dict.fromkeys(IMAGES))
         self.assertEqual(steps, [(i, None, ['edge-A', 'edge']) for i in IMAGES])
+
+    def test_partial_set_finished_without_moving_edge_when_an_edge_is_newer(self):
+        edges = {'core': 'B'} | dict.fromkeys(IMAGES[1:], 'X')
+        steps = self.plan(published(build('1'), ['core']), build('1'), edges)
+        self.assertEqual(steps, [(i, None, ['edge-A']) for i in IMAGES[1:]])
+
+    def test_all_published_and_an_edge_newer_does_nothing(self):
+        edges = {'core': 'B'} | dict.fromkeys(IMAGES[1:], 'A')
+        self.assertEqual(self.plan(published(build('1'), IMAGES), build('2'), edges), [])
+
+    def test_missing_edge_does_not_override_a_newer_edge(self):
+        edges = {'core': None} | dict.fromkeys(IMAGES[1:], 'B')
+        steps = self.plan(published(build('1'), []), build('1'), edges)
+        self.assertEqual(steps, [(i, None, ['edge-A']) for i in IMAGES])
+
+
+def inspect_returns(returncode, stdout='', stderr=''):
+    return mock.patch.object(
+        publish.subprocess, 'run', return_value=subprocess.CompletedProcess([], returncode, stdout, stderr)
+    )
+
+
+class InspectTest(unittest.TestCase):
+    def test_not_found_is_absent(self):
+        with inspect_returns(1, stderr='ERROR: ghcr.io/o/core:edge-A: not found\n'):
+            self.assertIsNone(publish.index('ghcr.io/o/core:edge-A'))
+            self.assertIsNone(publish.built_from('ghcr.io/o/core:edge'))
+
+    def test_any_other_error_raises(self):
+        for stderr in ('ERROR: failed to do request: i/o timeout', 'ERROR: unexpected status: 429 Too Many Requests'):
+            with inspect_returns(1, stderr=stderr), self.assertRaises(RuntimeError):
+                publish.index('ghcr.io/o/core:edge-A')
+
+    def test_index_gives_digest_and_children(self):
+        manifest = {'digest': 'sha256:i', 'manifests': [{'digest': 'sha256:a'}, {'digest': 'sha256:b'}]}
+        with inspect_returns(0, stdout=json.dumps(manifest)):
+            self.assertEqual(publish.index('ghcr.io/o/core:edge-A'), ('sha256:i', {'sha256:a', 'sha256:b'}))
+
+    def test_built_from_reads_one_commit_from_provenance(self):
+        def provenance(*commits):
+            return json.dumps(
+                {
+                    f'linux/{n}': {
+                        'SLSA': {'runDetails': {'metadata': {'buildkit_metadata': {'vcs': {'revision': c}}}}}
+                    }
+                    for n, c in enumerate(commits)
+                }
+            )
+
+        with inspect_returns(0, stdout=provenance('A', 'A')):
+            self.assertEqual(publish.built_from('ghcr.io/o/core:edge'), 'A')
+        with inspect_returns(0, stdout=provenance('A', 'B')), self.assertRaises(RuntimeError):
+            publish.built_from('ghcr.io/o/core:edge')
 
 
 if __name__ == '__main__':

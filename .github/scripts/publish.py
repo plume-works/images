@@ -38,14 +38,15 @@ def plan(images, commit, published, this_build, edge_commits, is_newer_or_same):
                 f'{image}:edge-{commit} came from another build of this commit, and {", ".join(missing)} still '
                 'lack theirs; re-run only the failed publish job, or publish a newer commit'
             )
-    # Decided for the set, so edge never names different commits across the images.
+    # Decided for the set, so edge moves for every image or for none.
     move_edge = all(c is None or is_newer_or_same(c, commit) for c in edge_commits.values())
     steps = []
     for image in images:
         tags = [] if published[image] else [f'edge-{commit}']
         if move_edge:
             # After the commit tag: tags are pushed one by one, and an edge left without its edge-<sha> would be
-            # untagged, and deleted, once edge moves on. An edge whose push failed is redone by any re-run.
+            # untagged, and deleted, once edge moves on. An edge whose push failed is redone by a re-run of
+            # the publish job.
             tags.append('edge')
         if tags:
             steps.append((image, published[image][0] if published[image] else None, tags))
