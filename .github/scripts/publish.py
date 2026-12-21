@@ -3,6 +3,9 @@
 
 usage: publish.py pr-N           tag a pull request's images pr-N
        publish.py edge COMMIT    tag main's images edge-COMMIT, and edge unless it already names a newer commit
+
+Images are tagged parent first and the run stops at the first failure, unlike this repo's other scripts: an
+image published on top of a parent that was not would not be built on the parent its tag names.
 """
 
 import json
@@ -33,6 +36,12 @@ def inspect(ref, *args):
     raise RuntimeError(f'could not inspect {ref}: {result.stderr.strip()}')
 
 
+def children(ref):
+    """The manifests the index at ref lists, or None when ref does not exist."""
+    out = inspect(ref, '--raw')
+    return None if out is None else {m['digest'] for m in json.loads(out)['manifests']}
+
+
 def built_from(ref):
     """The commit the images at ref were built from, or None when ref does not exist."""
     out = inspect(ref, '--format', '{{json .Provenance}}')
@@ -52,31 +61,41 @@ def is_newer_or_same(old, new):
     return status in ('ahead', 'identical')
 
 
-def tags_for(ref_base, tag, commit):
-    """The tags to create, or [] when this commit is already published."""
-    if commit is None:
-        return [tag]
+def create(ref_base, sources, tags):
+    # The commit tag goes first: tags are pushed one by one, and an edge left without its edge-<sha> would be
+    # untagged, and deleted, once edge moves on.
+    run('docker', 'buildx', 'imagetools', 'create', *[a for t in tags for a in ('-t', f'{ref_base}:{t}')], *sources)
+    print(f'{ref_base}: tagged {", ".join(tags)}')
+
+
+def edge_tags(ref_base, commit):
+    """edge-<commit>, plus edge unless edge already names a newer commit: a re-run of an older publish must
+    not move edge back."""
     commit_tag = f'edge-{commit}'
-    if inspect(f'{ref_base}:{commit_tag}', '--raw') is not None:
-        print(f'{ref_base}: {commit_tag} is already published, left as it is')
-        return []
-    # Decided per image, so re-running a publish that failed partway finishes it; edge only moves forward, so
-    # a re-run after a newer commit published cannot move some images' edge back.
-    current = built_from(f'{ref_base}:{tag}')
+    current = built_from(f'{ref_base}:edge')
     if current is None or is_newer_or_same(current, commit):
-        return [tag, commit_tag]
-    print(f'{ref_base}: {tag} is already at newer commit {current}, so only {commit_tag} is added')
+        return [commit_tag, 'edge']
+    print(f'{ref_base}: edge is already at newer commit {current}, so only {commit_tag} is added')
     return [commit_tag]
 
 
-def publish(image, registry, digests, tag, commit):
-    ref_base = f'{registry}/{image}'
-    tags = tags_for(ref_base, tag, commit)
-    if not tags:
-        return
-    sources = [f'{ref_base}@{digests[arch][image]}' for arch in ARCHES]
-    run('docker', 'buildx', 'imagetools', 'create', *[a for t in tags for a in ('-t', f'{ref_base}:{t}')], *sources)
-    print(f'{ref_base}: tagged {", ".join(tags)}')
+def unpublished(registry, images, sources, commit):
+    """The images still to publish for commit, decided for the whole set. A commit already published stays as
+    it is: a rebuild has new digests, and moving edge-<sha> would leave the index users pinned untagged, for
+    the cleanup to delete."""
+    published = {i: children(f'{registry}/{i}:edge-{commit}') for i in images}
+    todo = [i for i in images if published[i] is None]
+    if not todo:
+        print(f'every image already has edge-{commit}, left as it is')
+        return []
+    for image in images:
+        # Finishing a set that another build started would put children on a parent their tag does not name.
+        if published[image] is not None and published[image] != set().union(*map(children, sources[image])):
+            raise RuntimeError(
+                f'{image}:edge-{commit} came from another build of this commit, and {", ".join(todo)} still '
+                'lack theirs; re-run only the failed publish job, or publish a newer commit'
+            )
+    return todo
 
 
 def main(argv):
@@ -88,18 +107,21 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     registry = os.environ['REGISTRY']
-    digests = {}
-    for arch in ARCHES:
-        with open(os.path.join(os.environ['RUNNER_TEMP'], 'digests', f'{arch}.json')) as f:
-            digests[arch] = json.load(f)
-    failed = 0
-    for image in run('.github/scripts/images.sh').split():
-        try:
-            publish(image, registry, digests, tag, commit)
-        except (RuntimeError, KeyError, ValueError) as e:
-            print(f'ERROR: could not publish {image}: {e}', file=sys.stderr)
-            failed += 1
-    return 1 if failed else 0
+    try:
+        digests = {}
+        for arch in ARCHES:
+            with open(os.path.join(os.environ['RUNNER_TEMP'], 'digests', f'{arch}.json')) as f:
+                digests[arch] = json.load(f)
+        images = run('.github/scripts/images.sh').split()
+        sources = {i: [f'{registry}/{i}@{digests[arch][i]}' for arch in ARCHES] for i in images}
+        todo = images if commit is None else unpublished(registry, images, sources, commit)
+        for image in todo:
+            ref_base = f'{registry}/{image}'
+            create(ref_base, sources[image], [tag] if commit is None else edge_tags(ref_base, commit))
+    except (OSError, RuntimeError, KeyError, ValueError) as e:
+        print(f'ERROR: could not publish: {e}', file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == '__main__':
