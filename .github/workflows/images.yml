@@ -40,6 +40,7 @@ jobs:
           filters: |
             - 'images/**'
             - '.github/scripts/images.sh'
+            - '.github/scripts/publish.py'
             - '.github/workflows/images.yml'
 
   build:
@@ -132,27 +133,11 @@ jobs:
 
       - name: Tag every image for both architectures
         env:
-          TAG: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'edge' }}
-          COMMIT_TAG: ${{ github.event_name != 'pull_request' && format('edge-{0}', github.sha) || '' }}
-        run: |
-          # If the registry fails partway, some images carry the new tag; re-run the job.
-          # Assign first: a failed command substitution in a for list does not stop bash -e.
-          images=$(.github/scripts/images.sh)
-          for img in $images; do
-            tags=(-t "$REGISTRY/$img:$TAG")
-            if [ -n "$COMMIT_TAG" ]; then
-              # A rebuild of a published commit has new digests: moving edge-<sha> would leave the index users
-              # pinned untagged, and the cleanup deletes untagged images.
-              if docker buildx imagetools inspect "$REGISTRY/$img:$COMMIT_TAG" >/dev/null 2>&1; then
-                echo "$img: $COMMIT_TAG is already published, left as it is"
-                continue
-              fi
-              tags+=(-t "$REGISTRY/$img:$COMMIT_TAG")
-            fi
-            docker buildx imagetools create "${tags[@]}" \
-              "$REGISTRY/$img@$(jq -r --arg i "$img" '.[$i]' "$RUNNER_TEMP/digests/amd64.json")" \
-              "$REGISTRY/$img@$(jq -r --arg i "$img" '.[$i]' "$RUNNER_TEMP/digests/arm64.json")"
-          done
+          GH_TOKEN: ${{ github.token }}
+        # If the registry fails partway, some images carry the new tags; re-run the job to finish the rest.
+        run: >-
+          .github/scripts/publish.py
+          ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('edge {0}', github.sha) }}
 
   finished:
     name: CI finished

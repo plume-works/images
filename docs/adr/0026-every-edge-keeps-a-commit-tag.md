@@ -22,3 +22,4 @@ build caches.
 - Every `edge` published from `main`, including those before this decision, carries its `edge-<sha>` tag.
 - A commit is published as `edge` at most once: rebuilding a commit that already has its `edge-<sha>` tag leaves
   `edge` and that tag where they are.
+- `edge` only moves forward: publishing an older commit after a newer one adds its `edge-<sha>` but leaves `edge`.
