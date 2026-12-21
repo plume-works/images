@@ -20,11 +20,7 @@
       "NotebookEdit",
       "ReportFindings",
       "AskUserQuestion",
-      "RemoteTrigger",
-      "ScheduleWakeup",
-      "CronCreate",
-      "CronDelete",
-      "CronList"
+      "RemoteTrigger"
     ],
     "defaultMode": "auto"
   },
