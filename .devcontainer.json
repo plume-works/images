@@ -1,7 +1,7 @@
 // Do not add the docker-in-docker Feature: the image runs its own Docker engine under systemd.
 {
 	"name": "images",
-	"image": "ghcr.io/plume-works/devcontainer-base:edge@sha256:19c0a454ca7ade411235b85964fe46efc46fcabf9b762752fd19359d052c3da2",
+	"image": "ghcr.io/plume-works/devcontainer-base:edge@sha256:0344ccb08e642130e9582abc3cd6acf7ca35498e114fd7c1720ce64e8352dc84",
 	"privileged": true,
 	"mounts": [
 		"source=dc-${devcontainerId}-docker,target=/var/lib/docker,type=volume",
