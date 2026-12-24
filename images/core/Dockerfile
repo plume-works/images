@@ -69,7 +69,7 @@ RUN apt-get update --error-on=any \
 
 # fish from upstream, newer than Ubuntu's. bash stays dev's shell.
 # renovate: datasource=github-releases depName=fish-shell/fish-shell
-ARG FISH_VERSION=4.9.3
+ARG FISH_VERSION=4.10.0
 RUN d=$(mktemp -d) \
  && curl -fsSL "https://github.com/fish-shell/fish-shell/releases/download/${FISH_VERSION}/fish-${FISH_VERSION}-linux-$(uname -m).tar.xz" -o "$d/fish.tar.xz" \
  && tar -xJf "$d/fish.tar.xz" -C /usr/local/bin fish \
