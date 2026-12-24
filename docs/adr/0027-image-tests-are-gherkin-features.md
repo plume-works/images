@@ -9,8 +9,8 @@ from the text by the check. Its preconditions are stated, and checked to hold. I
 steps check.
 
 Every scenario passes on its own and in any order. Scenarios that only observe may share a running container, because
-starting systemd is slow; a scenario that changes what another could see gets its own. One run then reports every broken
-promise, not only the first.
+starting systemd is slow; a scenario that changes what another could see gets its own. One run of an image's
+tests then reports every broken promise of that image, not only the first.
 
 ## Considered Options
 
@@ -24,5 +24,5 @@ promise, not only the first.
 ## Consequences
 
 - Running the image tests takes development packages, which the images themselves never carry.
-- An image is tested after the one it is built on, and not at all when that one fails.
+- Images are tested parent first, and CI skips every image after the first that fails, even one not built on it.
 - Tests of the repository's own scripts are not promises to anyone, and stay plain pytest.

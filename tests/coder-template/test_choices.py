@@ -1,4 +1,4 @@
-from pytest_bdd import given, scenarios, then
+from pytest_bdd import given, scenarios, then, when
 from support import matches
 
 scenarios('choices.feature')
@@ -32,6 +32,13 @@ def broken_plugins(hand_over, repo_settings):
 @given('a workspace whose repository leaves its enabled plugins null', target_fixture='workspace')
 def null_plugins(hand_over, repo_settings):
     return hand_over(settings=repo_settings | {'enabledPlugins': None})
+
+
+@when("the agent services are stopped, the user's Claude files deleted, and the agent services started again")
+def start_afresh(workspace):
+    workspace.dev.run('systemctl', '--user', 'stop', 'agent-services.target')
+    workspace.dev.run('rm', '-r', '/home/dev/.claude.json', '/home/dev/.claude')
+    workspace.dev.run('systemctl', '--user', 'start', 'agent-services.target')
 
 
 @then("only Claude's onboarding is granted")

@@ -20,7 +20,8 @@ env:
   PUBLISH: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
 
 jobs:
-  # Only a change to an image builds and publishes; Renovate's pin bumps of our own images (.devcontainer.json,
+  # Only a change to an image, or to its tests or their packages (which share a lock file with the linters), builds and
+  # publishes; Renovate's pin bumps of our own images (.devcontainer.json,
   # templates/coder/) would otherwise loop. A manual run always builds.
   paths-filter:
     name: Need to run?
@@ -88,7 +89,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      # Stops after the first image that fails: the images built on it would fail for the same reason.
+      # Stops after the first image that fails, skipping every later one: those built on it would fail for the same reason.
       - name: Test every image, parent first
         run: |
           images=$(.github/scripts/images.sh)

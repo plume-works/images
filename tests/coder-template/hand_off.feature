@@ -22,6 +22,8 @@ Feature: Handing a workspace over to its agent services
 
   Scenario: Claude's files may live in a dotfiles checkout
     Given a workspace handed over to its agent services
+    And its template chose to pre-approve remote control and to trust the workspace
+    And its template chose to install the repository's plugins
     And the user's Claude files were links into a dotfiles checkout, which had no Claude settings yet
     Then the user's Claude files are still those links
     And the checkout's file keeps the user's own key beside the approvals
@@ -37,6 +39,7 @@ Feature: Handing a workspace over to its agent services
   Scenario: Setting Claude up again keeps the repository's plugins
     Given a workspace of its own handed over to its agent services
     And its repository enables one plugin and leaves another off
+    And version 1.0.0 of the repository's plugin is installed
     When the steps that set Claude up run again
     Then the plugin the repository enables is installed, and the one it leaves off is not
 

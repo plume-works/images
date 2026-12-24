@@ -23,7 +23,7 @@ Feature: A running core systemd image
     Given nobody has logged in
     Then dev's systemd user manager is running
 
-  Scenario: Dev's services use a repository's tools
+  Scenario: Dev's services look for mise's tools first
     Then dev's user services look for tools among mise's first
 
   Scenario: The SSH client

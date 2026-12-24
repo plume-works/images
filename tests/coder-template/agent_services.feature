@@ -29,6 +29,7 @@ Feature: Running the agent services
 
   Scenario: A killed OpenCode server comes back
     Given a workspace of its own handed over to its agent services
+    And its user defined the secret OPENCODE_PASSWORD
     When OpenCode's server is killed
     Then a new OpenCode server answers with the user's password
     And the agent services are still started
@@ -45,6 +46,7 @@ Feature: Running the agent services
     It would stop remote control, though the user may well define it for terminal use.
 
     Given a workspace handed over to its agent services
+    And nobody has signed in to Claude
     And its user defined the secret CLAUDE_CODE_OAUTH_TOKEN
     When remote control has been restarted 2 times
     Then the journal shows it asking for a sign-in

@@ -7,6 +7,12 @@ Feature: The Coder template's choices for Claude Code
     And no plugin is installed
     And the user's Claude settings are exactly the Claude default settings
 
+  Scenario: Claude is set up again whenever the agent services start
+    Given a workspace whose template switched off Claude pre-approval and the repository's plugins
+    When the agent services are stopped, the user's Claude files deleted, and the agent services started again
+    Then only Claude's onboarding is granted
+    And the user's Claude settings are exactly the Claude default settings
+
   Scenario: A repository's broken plugins break nothing else
     Given a workspace whose repository also enables a missing plugin and declares a malformed marketplace
     Then the plugin install fails, naming both
@@ -17,3 +23,4 @@ Feature: The Coder template's choices for Claude Code
   Scenario: A repository's empty plugin setting counts as none
     Given a workspace whose repository leaves its enabled plugins null
     Then the plugin install succeeds
+    And no plugin is installed
