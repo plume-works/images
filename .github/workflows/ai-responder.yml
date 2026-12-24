@@ -1,0 +1,23 @@
+name: AI Responder
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize, labeled, unlabeled]
+
+# No concurrency here: the called workflow sets its own group.
+jobs:
+  # The agentdev skills find runs by this file's name, and the required check takes this job's name as its prefix.
+  review:
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: read
+    uses: plume-works/quill-gha/.github/workflows/ai-review.yml@619542323c0d59b9b3ead13cbfc1bb89ba417783 # main
+    # By name: a called job gets an empty environment secret when its caller does not pass it.
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      QUILL_APP_CLIENT_ID: ${{ secrets.QUILL_APP_CLIENT_ID }}
+      QUILL_APP_PRIVATE_KEY: ${{ secrets.QUILL_APP_PRIVATE_KEY }}
