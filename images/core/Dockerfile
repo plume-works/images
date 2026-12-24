@@ -177,4 +177,5 @@ RUN install -m0755 -d /etc/apt/keyrings \
       "docker-buildx-plugin=${BUILDX_VERSION}-*" "docker-compose-plugin=${COMPOSE_VERSION}-*" "containerd.io=${CONTAINERD_VERSION}~*" \
  && rm -rf /var/lib/apt/lists/* \
  && usermod -aG docker dev
+COPY --chmod=0644 daemon.json /etc/docker/daemon.json
 COPY --chmod=0755 start-docker /usr/local/bin/start-docker
