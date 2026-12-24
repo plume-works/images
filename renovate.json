@@ -70,6 +70,15 @@
       "minimumReleaseAge": "10 days"
     },
     {
+      "description": "The 1Password CLI is looked up as its official Docker image: Renovate's default for mise's op is the tags of a GitHub repository that is not public. mise.toml holds a plain version, so no digest is pinned. Strict semver, because semver-coerced takes a beta's tag for the release it precedes",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["op"],
+      "overrideDatasource": "docker",
+      "overridePackageName": "1password/op",
+      "versioning": "semver",
+      "pinDigests": false
+    },
+    {
       "description": "Docker's packages are looked up in the apt repository the core image installs them from, which publishes a release hours or days after GitHub does, so Renovate proposes only versions that install. The suite is the codename of the core image's Ubuntu release: change it with that release. The apt repository publishes no release timestamps, so these updates skip the release wait rather than being held forever. Turning the wait off, rather than letting it pass without a timestamp, keeps Renovate from reporting every bump as a repository problem. This rule comes after the x.y.0 rule so that rule cannot bring the wait back",
       "matchDatasources": ["deb"],
       "matchPackageNames": ["docker-*", "containerd.io"],

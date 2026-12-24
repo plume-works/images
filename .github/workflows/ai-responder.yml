@@ -15,7 +15,7 @@ jobs:
       pull-requests: write
       issues: write
       actions: read
-    uses: plume-works/quill-gha/.github/workflows/ai-review.yml@619542323c0d59b9b3ead13cbfc1bb89ba417783 # main
+    uses: plume-works/quill-gha/.github/workflows/ai-review.yml@b8d05ccd1f17746067a8489683e192fc8b9c75b2 # main
     # By name: a called job gets an empty environment secret when its caller does not pass it.
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
