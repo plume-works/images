@@ -131,7 +131,7 @@ RUN case "$(uname -m)" in x86_64) p=linux-x64 ;; aarch64) p=linux-arm64 ;; esac;
  && rm -rf "$d"
 
 # OpenCode releases publish no checksum file.
-# Must stay on 2.x (smoke.sh checks it); Renovate offers the highest version, and the anchored extractVersion
+# Must stay on 2.x (an image test checks it); Renovate offers the highest version, and the anchored extractVersion
 # skips the repository's process-daemon-v* releases.
 # renovate: datasource=github-releases depName=anomalyco/opencode extractVersion=^v(?<version>.+)$
 ARG OPENCODE_VERSION=2.6.6

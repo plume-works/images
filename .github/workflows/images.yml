@@ -39,6 +39,7 @@ jobs:
           force: ${{ github.event_name == 'workflow_dispatch' }}
           filters: |
             - 'images/**'
+            - 'tests/**'
             - '.github/scripts/images.sh'
             - '.github/scripts/publish.py'
             - '.github/workflows/images.yml'
@@ -83,12 +84,15 @@ jobs:
         working-directory: images
         run: docker buildx bake --metadata-file "$RUNNER_TEMP/meta.json"
 
-      - name: Smoke-test every image, parent first
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Stops after the first image that fails: the images built on it would fail for the same reason.
+      - name: Test every image, parent first
         run: |
           images=$(.github/scripts/images.sh)
           for name in $images; do
-            echo "::group::smoke $name"
-            "images/$name/smoke.sh" "$REGISTRY/$name:ci"
+            echo "::group::test $name"
+            uv run --locked --only-group test pytest "tests/$name" -n 2
             echo "::endgroup::"
           done
 

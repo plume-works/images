@@ -2,8 +2,8 @@
 #
 # Target name == folder name == GHCR package name (ghcr.io/plume-works/<name>).
 #
-# To add an image: create <name>/ with a Dockerfile, smoke.sh and a .dockerignore keeping smoke.sh out of
-# the build context, add a target below, and append it to the group. A child image starts with `ARG BASE_IMAGE` /
+# To add an image: create <name>/ with a Dockerfile and ../tests/<name>/ with its image tests, add a target below,
+# and append it to the group. A child image starts with `ARG BASE_IMAGE` /
 # `FROM ${BASE_IMAGE}` and its target sets
 #   args     = { BASE_IMAGE = "parent" }
 #   contexts = { parent = "target:<parent-name>" }
@@ -17,7 +17,7 @@ variable "PLATFORM" { default = "" }
 # CI sets CACHE=true; needs PLATFORM, since each architecture has its own cache.
 variable "CACHE" { default = false }
 
-# The local :ci tag the smoke scripts use. Set as the docker output's name, not as `tags`: bake would add `tags`
+# The local :ci tag the image tests use. Set as the docker output's name, not as `tags`: bake would add `tags`
 # to the push output too, and a tagged name cannot be pushed by digest.
 function "img" {
   params = [name]

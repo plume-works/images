@@ -65,9 +65,9 @@ repos:
 
       - id: script-tests
         name: script tests
-        entry: python3 -m unittest discover --start-directory .github/scripts
+        entry: uv run pytest tests/scripts
         language: system
-        files: ^\.github/scripts/.+\.py$
+        files: ^(\.github/scripts|tests/scripts)/.+\.py$
         pass_filenames: false
 
       - id: actionlint

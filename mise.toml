@@ -1,4 +1,4 @@
-# bun: images/devcontainer-base/smoke.sh runs the devcontainer CLI with bunx where there is no Node.
+# bun: the devcontainer base image's tests run the devcontainer CLI with bunx where there is no Node.
 [tools]
 uv = "0.14.0"
 bun = "1.5.0"

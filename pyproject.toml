@@ -6,12 +6,19 @@ requires-python = ">=3.14"
 
 [dependency-groups]
 dev = [
+    { include-group = "test" },
     "actionlint-kjanat==1.17.1",
     "hadolint-py==2.17.0.0",
     "pre-commit==4.7.0",
     "pre-commit-hooks==6.0.0",
     "ruff==0.17.8",
     "shellcheck-py==0.12.0.1",
+]
+# On its own, so CI's image tests install no linters.
+test = [
+    "pytest==9.2.0",
+    "pytest-bdd==9.0.1",
+    "pytest-xdist==3.9.0",
 ]
 
 [tool.uv]
@@ -25,3 +32,11 @@ extend-select = ["B", "BLE", "I", "UP", "W"]
 
 [tool.ruff.format]
 quote-style = "single"
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["tests", ".github/scripts"]
+# Each image's directory has its own conftest.py, and a directory named like an image is no package name.
+# loadfile: a test file's scenarios stay on one worker, since those that only observe share a container.
+addopts = ["--import-mode=importlib", "--dist=loadfile", "--strict-markers"]

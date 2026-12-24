@@ -1,0 +1,24 @@
+# Image tests are Gherkin features
+
+An image's promises are written as Gherkin features, in the glossary's words, and checked against the built image. A
+feature says what a user of the image can count on; how that is checked stays out of it, so the features can be
+read, and reviewed, as the list of what each image promises.
+
+Every scenario passes on its own and in any order. Scenarios that only observe share a running container, because
+starting one is slow; a scenario that changes what another could see gets its own. One run then reports every broken
+promise, not only the first.
+
+## Considered Options
+
+- Shell scripts, one per image: nothing to install, but the promises were buried in the commands, each check
+  depended on what the ones before it left behind, and the first failure hid the rest.
+- Plain pytest: one layer less, but the promises would be readable only through code.
+- Features written as commands and expected output: few steps to maintain, but they are shell scripts in another
+  syntax, and say nothing about why a check matters.
+- A new container for every scenario: the simplest rule, but most of the run would be spent starting systemd.
+
+## Consequences
+
+- Running the image tests takes development packages, which the images themselves never carry.
+- An image is tested after the one it is built on, and not at all when that one fails.
+- Tests of the repository's own scripts are not promises to anyone, and stay plain pytest.

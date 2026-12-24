@@ -2,7 +2,7 @@
 
 Each image lives in `images/<name>/` and a bake file wires them together. An image built on another sees
 only its finished parent, so it cannot push its own requirements down into the parent. A new image is a new
-directory and a bake target, with no edits to existing images.
+directory, a bake target and its image tests, with no edits to existing images.
 
 ## Considered options
 

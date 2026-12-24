@@ -26,9 +26,9 @@ With sysbox:
 }
 ```
 
-In privileged mode (the smoke test brings this one up):
+In privileged mode (the image test brings this one up):
 
-<!-- smoke-test: privileged -->
+<!-- image-test: privileged -->
 ```jsonc
 {
   "image": "ghcr.io/plume-works/devcontainer-base:edge@sha256:<digest>",

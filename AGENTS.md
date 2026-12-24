@@ -16,9 +16,13 @@ A comment says why: a constraint, gotcha or rejected alternative the code cannot
 
 ## Scripts
 
-Write scripts in Python 3 with the standard library only: the images' Python has no other packages. Shell stays for one-line commands in Dockerfiles, units and the Coder template, and for the `smoke.sh` tests.
+Write scripts in Python 3 with the standard library only: the images' Python has no other packages. Shell stays for one-line commands in Dockerfiles, units and the Coder template.
 
 Handle bad input without crashing: print an error naming what could not be done, carry on with the rest, and exit non-zero.
+
+## Tests
+
+Write tests in Python with pytest; they may use the packages of the `test` dependency group. Image tests are Gherkin features ([ADR 0027](docs/adr/0027-image-tests-are-gherkin-features.md)): a scenario states a promise in `GLOSSARY.md` terms, its steps hold the commands, and it passes on its own. Scenarios that only observe may share a container; one that changes what another could see gets its own.
 
 ## Local temporary files
 

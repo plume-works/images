@@ -43,3 +43,7 @@ _Avoid_: Seeding, auto-trust
 **Claude default settings**:
 The Claude Code user settings the Coder template image gives every workspace user, taking precedence over the user's own.
 _Avoid_: Managed settings, baked-in settings
+
+**Image test**:
+A check that a built image keeps a promise made to its users.
+_Avoid_: Smoke test
