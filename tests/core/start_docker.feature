@@ -32,6 +32,11 @@ Feature: Starting a Docker engine in a CI job
       | dev                      |
       | root with a memory limit |
 
+  Scenario: The engine's size is limited
+    Given an engine started with start-docker
+    Then a new container's log is limited to 3 files of 10 MB
+    And the build cache is limited to 10 GiB
+
   Scenario Outline: A start-docker that cannot work says why
     When start-docker runs <where>
     Then it fails, saying "<reason>"

@@ -60,6 +60,12 @@ jobs:
 The engine is the job's own: it starts with no images, and nothing it builds or pulls outlives the job. It logs
 to `/var/log/dockerd.log`; `START_DOCKER_TIMEOUT` (seconds, default 60) bounds the wait.
 
+## The engine's size limits
+
+Each container's log is limited to 3 files of 10 MB, and the build cache to 10 GiB. They are set in
+`/etc/docker/daemon.json`: replace it in an image that builds on this one, or before the engine starts. A
+container keeps the log limits it was created with; Compose's `logging` or `docker run --log-opt` sets its own.
+
 ## The engine's storage
 
 The engine cannot start containers with its storage on the container's own overlay filesystem

@@ -1,6 +1,8 @@
+import json
+
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
-from support import ENGINE, SHELLS, assert_runs_hello_world, container, sh
+from support import ENGINE, SHELLS, assert_runs_hello_world, container, matches, sh
 
 scenarios('start_docker.feature')
 
@@ -83,6 +85,22 @@ def runs_container(core, who):
     user = who.removesuffix(' with a memory limit')
     limit = () if user == who else ('--memory', '64m')
     assert_runs_hello_world(lambda *cmd: core.out(*SHELLS[user], ' '.join(cmd)), *limit)
+
+
+@then("a new container's log is limited to 3 files of 10 MB")
+def log_limit(core):
+    created = core.out('docker', 'create', '-q', 'hello-world')
+    log = json.loads(core.out('docker', 'inspect', '-f', '{{json .HostConfig.LogConfig}}', created))
+    core.run('docker', 'rm', created)
+    assert log['Type'] == 'json-file'
+    assert (log['Config'].get('max-size'), log['Config'].get('max-file')) == ('10m', '3')
+
+
+@then('the build cache is limited to 10 GiB')
+def build_cache_limit(core):
+    # The engine reads daemon.json's 10GB as 10 GiB.
+    builder = core.out('docker', 'buildx', 'inspect')
+    assert matches(r'Max Used Space:\s+10GiB', builder), builder
 
 
 @then(parsers.parse('it fails, saying "{reason}"'))
