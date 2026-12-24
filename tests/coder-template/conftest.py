@@ -3,12 +3,12 @@ import json
 import tarfile
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
 from pytest_bdd import given
-from support import SYSTEM, Container, container, eventually, image, sh
+from support import SYSTEM, Container, container, eventually, image, mise_toml, sh
 
 REPO = '/home/dev/repo'
 TOKEN = 'image-test-agent-token'
@@ -51,8 +51,6 @@ REPO_FILES = {
     ),
     f'{MARKET}/wanted/.claude-plugin/plugin.json': json.dumps({'name': 'wanted', 'version': '1.0.0'}),
 }
-# A jq unpinned by Renovate: it only has to differ from the image's own. The [env] entry needs trust.
-MISE_TOML = '[env]\nIMAGE_TEST = "1"\n[tools]\njq = "1.7.1"\n'
 
 DIAGNOSTICS = (
     (
@@ -64,7 +62,7 @@ DIAGNOSTICS = (
 )
 
 
-def upload(target: Container, directory: str, files: dict[str, str], uid: int, mode: int, links=()) -> None:
+def upload(target: Container, directory: str, files: dict[str, str], uid: int, mode: int, links=None) -> None:
     """Put files in a container as a tar stream, so that owner and mode are not this machine's."""
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode='w') as tar:
@@ -74,7 +72,7 @@ def upload(target: Container, directory: str, files: dict[str, str], uid: int, m
             info.size = len(content)
             tar.addfile(info, io.BytesIO(content))
 
-        parents = {str(p) for name in (*files, *dict(links)) for p in Path(name).parents} - {'.'}
+        parents = {str(p) for name in (*files, *(links or {})) for p in Path(name).parents} - {'.'}
         for parent in sorted(parents):
             info = tarfile.TarInfo(parent)
             info.type, info.mode = tarfile.DIRTYPE, 0o755
@@ -83,7 +81,7 @@ def upload(target: Container, directory: str, files: dict[str, str], uid: int, m
             info = tarfile.TarInfo(name)
             info.mode = mode
             add(info, content.encode())
-        for name, to in links:
+        for name, to in (links or {}).items():
             info = tarfile.TarInfo(name)
             info.type, info.linkname = tarfile.SYMTYPE, to
             add(info)
@@ -93,6 +91,9 @@ def upload(target: Container, directory: str, files: dict[str, str], uid: int, m
 @dataclass(frozen=True)
 class Workspace:
     system: Container
+    # What its home held before it first started: files by path, and links by path to their targets.
+    files: dict[str, str] = field(default_factory=dict)
+    links: dict[str, str] = field(default_factory=dict)
 
     @property
     def dev(self) -> Container:
@@ -109,6 +110,11 @@ class Workspace:
 
     def journal(self, unit: str) -> str:
         return self.dev.out('journalctl', '--user', '-u', unit, '--no-pager', '-q', '-o', 'cat')
+
+    def environment(self) -> dict[str, str]:
+        """What the Coder agent handed over to dev's services."""
+        lines = self.dev.out('systemctl', '--user', 'show-environment').splitlines()
+        return dict(line.split('=', 1) for line in lines if '=' in line)
 
     def json(self, path: str) -> dict:
         return json.loads(self.dev.out('cat', f'/home/dev/{path}'))
@@ -152,14 +158,18 @@ def handed_over(
         approve=str(approve).lower(),
         plugins=str(plugins).lower(),
     )
-    repo = REPO_FILES | {'.claude/settings.json': json.dumps(settings)} | ({'mise.toml': MISE_TOML} if tools else {})
+    repo = (
+        REPO_FILES
+        | {'.claude/settings.json': json.dumps(settings)}
+        | ({'mise.toml': mise_toml('1.7.1')} if tools else {})
+    )
     home = {f'repo/{name}': content for name, content in repo.items()}
-    links = ()
+    links = {}
     if dotfiles:
         # Claude's files link into a dotfiles checkout, and must stay links. The checkout tracks no settings.json, so
         # that link dangles.
         home['dotfiles/claude.json'] = '{"mine": "kept"}'
-        links = (('.claude.json', 'dotfiles/claude.json'), ('.claude/settings.json', '../dotfiles/settings.json'))
+        links = {'.claude.json': 'dotfiles/claude.json', '.claude/settings.json': '../dotfiles/settings.json'}
     with container(ref, *SYSTEM, diagnostics=DIAGNOSTICS) as system:
         upload(system, '/home/dev', home, uid=1000, mode=0o644, links=links)
         upload(system, '/etc/coder', {'agent-init.sh': agent_init}, uid=0, mode=0o755)
@@ -169,7 +179,7 @@ def handed_over(
         eventually(
             90, lambda: system.ok('grep', '-qx', 'started', '/home/dev/agent-saw'), "the Coder agent's startup is done"
         )
-        yield Workspace(system)
+        yield Workspace(system, files=home, links=links)
 
 
 @pytest.fixture(scope='session')

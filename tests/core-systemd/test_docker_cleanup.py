@@ -1,6 +1,6 @@
 import time
 
-from pytest_bdd import given, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 from support import clean_up
 
 scenarios('docker_cleanup.feature')
@@ -44,31 +44,23 @@ def failing_removal(system):
     system.run('sh', '-c', 'cat >/usr/local/bin/docker && chmod +x /usr/local/bin/docker', input=wrapper)
 
 
-@when('the Docker cleanup runs as shipped')
+@when('the Docker cleanup runs as shipped', target_fixture='cleanup')
 def cleanup_as_shipped(system):
-    clean_up(system)
+    return clean_up(system, check=False)
 
 
-@when('the Docker cleanup runs with every kind switched off')
-def cleanup_off(system):
-    # Old enough that an "off" read as no age at all would remove them.
-    time.sleep(2)
-    clean_up(system, 'off')
-
-
-@when('the Docker cleanup runs with every age already passed', target_fixture='cleanup')
-def cleanup_of_everything(system):
-    time.sleep(3)
-    return clean_up(system, '1s', check=False)
-
-
-@when('the Docker cleanup runs with an age in days', target_fixture='cleanup')
-def cleanup_in_days(system):
-    return clean_up(system, '7d', check=False)
+@when(
+    parsers.parse('the Docker cleanup runs {seconds:d} seconds later with every age set to "{age}"'),
+    target_fixture='cleanup',
+)
+def cleanup_with_age(system, seconds, age):
+    time.sleep(seconds)
+    return clean_up(system, age, check=False)
 
 
 @then('every unused thing is still there')
-def all_kept(system, anonymous_volume):
+def all_kept(system, anonymous_volume, cleanup):
+    assert cleanup.returncode == 0, cleanup.stderr
     kept = unused_things(system, anonymous_volume)
     assert all(kept.values()), kept
 

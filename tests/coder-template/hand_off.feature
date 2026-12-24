@@ -7,12 +7,14 @@ Feature: Handing a workspace over to its agent services
     And the Coder agent looks for tools among mise's first
     And the agent services are started
 
-  Scenario: Agent services use the repository's tools
+  Scenario: Services use the repository's tools
     Given a workspace handed over to its agent services
-    Then an agent service in the repository gets the repository's tools
+    And its repository asks for jq 1.7.1 in its mise.toml
+    Then a service of dev's in the repository gets jq 1.7.1
 
   Scenario: Claude pre-approval grants everything the template chose
     Given a workspace handed over to its agent services
+    And its template chose to pre-approve remote control and to trust the workspace
     Then Claude's onboarding is completed
     And remote control's consent is granted
     And the repository is trusted
@@ -20,22 +22,27 @@ Feature: Handing a workspace over to its agent services
 
   Scenario: Claude's files may live in a dotfiles checkout
     Given a workspace handed over to its agent services
-    Then Claude's two settings files are still links into the dotfiles checkout
+    And the user's Claude files were links into a dotfiles checkout, which had no Claude settings yet
+    Then the user's Claude files are still those links
     And the checkout's file keeps the user's own key beside the approvals
-    And the Claude default settings are written to the checkout, though it had no such file
+    And the Claude default settings are written to the checkout
 
   Scenario: The repository's plugins are installed
     Given a workspace handed over to its agent services
+    And its template chose to install the repository's plugins
+    And its repository enables one plugin and leaves another off
     Then the plugin the repository enables is installed, and the one it leaves off is not
     And the plugin install succeeded
 
-  Scenario: Restarting the workspace installs the plugins again
+  Scenario: Setting Claude up again keeps the repository's plugins
     Given a workspace of its own handed over to its agent services
+    And its repository enables one plugin and leaves another off
     When the steps that set Claude up run again
     Then the plugin the repository enables is installed, and the one it leaves off is not
 
-  Scenario: The repository's plugins stay updated
+  Scenario: Installing the repository's plugins again updates them
     Given a workspace of its own handed over to its agent services
-    And another run of the plugin install is scheduled
-    When the repository's plugin has a new version and the scheduled run comes
-    Then the new version is installed
+    And a timer is due to run the plugin install again
+    And version 1.0.0 of the repository's plugin is installed
+    When the repository's plugin moves to version 1.0.1 and the plugin install runs again
+    Then version 1.0.1 of the repository's plugin is installed

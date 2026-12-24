@@ -1,5 +1,5 @@
 import pytest
-from pytest_bdd import given, scenarios, then
+from pytest_bdd import given, parsers, scenarios, then
 from support import SHIMS, assert_runs_hello_world, booted
 
 scenarios('system.feature')
@@ -26,14 +26,14 @@ def clean_boot(system):
     system.wait_until_booted()
 
 
-@then('systemd is the main process')
-def pid_1(system):
-    assert system.out('ps', '-o', 'comm=', '-p', '1') == 'systemd'
+@then(parsers.parse('{process} is the main process'))
+def pid_1(system, process):
+    assert system.out('ps', '-o', 'comm=', '-p', '1') == process
 
 
-@then('the default user is root')
-def default_user(system):
-    assert system.out('id', '-u') == '0'
+@then(parsers.parse('the default user is {user}'))
+def default_user(system, user):
+    assert system.out('id', '-un') == user
 
 
 @then('the journal holds entries, those of the Docker service included')
@@ -96,9 +96,11 @@ def no_updates(system):
     assert not system.ok('systemctl', 'is-active', '--quiet', 'unattended-upgrades.service')
 
 
-@then('the Docker cleanup runs daily')
-def daily_cleanup(system):
+@then(parsers.parse('the Docker cleanup runs {schedule}'))
+def cleanup_schedule(system, schedule):
     assert 'docker-prune.timer' in scheduled_timers(system)
     assert system.ok('systemctl', 'is-active', '--quiet', 'docker-prune.timer')
     calendar = system.out('systemctl', 'show', 'docker-prune.timer', '-p', 'TimersCalendar', '--value')
-    assert 'OnCalendar=*-*-* 00:00:00' in calendar
+    expected = system.out('systemd-analyze', 'calendar', '--iterations=0', schedule)
+    normalized = expected.split('Normalized form: ')[1].splitlines()[0]
+    assert f'OnCalendar={normalized} ;' in calendar

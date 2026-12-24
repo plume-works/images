@@ -58,15 +58,14 @@ def broken_start(ref, where):
     return sh('docker', 'run', '--rm', *run_args, ref, *command, check=False)
 
 
-@then('the Docker CLI, Buildx and Compose answer')
-def docker_tools(core):
-    for command in ('--version', 'buildx version', 'compose version'):
-        assert core.out('docker', *command.split())
+@then(parsers.parse('{command} reports its version'))
+def docker_tool(core, command):
+    assert core.out(*command.split(), '--version' if command == 'docker' else 'version')
 
 
-@then('dev is in the docker group')
-def docker_group(core):
-    assert 'docker' in core.out('id', '-nG', 'dev').split()
+@then(parsers.parse('{user} is in the {group} group'))
+def group_member(core, user, group):
+    assert group in core.out('id', '-nG', user).split()
 
 
 @then('the engine answers')
@@ -87,20 +86,20 @@ def runs_container(core, who):
     assert_runs_hello_world(lambda *cmd: core.out(*SHELLS[user], ' '.join(cmd)), *limit)
 
 
-@then("a new container's log is limited to 3 files of 10 MB")
-def log_limit(core):
+@then(parsers.parse("a new container's log is limited to {files:d} files of {size:d} MB"))
+def log_limit(core, files, size):
     created = core.out('docker', 'create', '-q', 'hello-world')
     log = json.loads(core.out('docker', 'inspect', '-f', '{{json .HostConfig.LogConfig}}', created))
     core.run('docker', 'rm', created)
     assert log['Type'] == 'json-file'
-    assert (log['Config'].get('max-size'), log['Config'].get('max-file')) == ('10m', '3')
+    assert (log['Config'].get('max-size'), log['Config'].get('max-file')) == (f'{size}m', str(files))
 
 
-@then('the build cache is limited to 10 GiB')
-def build_cache_limit(core):
-    # The engine reads daemon.json's 10GB as 10 GiB.
+@then(parsers.parse('the build cache is limited to {size:d} GiB'))
+def build_cache_limit(core, size):
+    # The engine reads daemon.json's GB as GiB.
     builder = core.out('docker', 'buildx', 'inspect')
-    assert matches(r'Max Used Space:\s+10GiB', builder), builder
+    assert matches(rf'Max Used Space:\s+{size}GiB', builder), builder
 
 
 @then(parsers.parse('it fails, saying "{reason}"'))

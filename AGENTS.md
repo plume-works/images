@@ -24,6 +24,12 @@ Handle bad input without crashing: print an error naming what could not be done,
 
 Write tests in Python with pytest; they may use the packages of the `test` dependency group. Image tests are Gherkin features ([ADR 0027](docs/adr/0027-image-tests-are-gherkin-features.md)): a scenario states a promise in `GLOSSARY.md` terms, its steps hold the commands, and it passes on its own. Scenarios that only observe may share a container; one that changes what another could see gets its own.
 
+The feature's text is what is checked:
+
+- A number, name or version in a step is parsed from it and used in the assertion.
+- A Given states every precondition its Then relies on, and creates it or asserts it holds.
+- A title claims no more than its steps check.
+
 ## Local temporary files
 
 Use gitignored .tmp in the repo root for your temporary files, so you can clean them up once done.

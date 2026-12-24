@@ -1,12 +1,10 @@
 import pytest
 from pytest_bdd import given, parsers, scenarios, then
-from support import SHELLS, SHIMS, container
+from support import SHELLS, container, mise_toml
 
 scenarios('mise.feature')
 
-# Unpinned by Renovate: it only has to differ from the image's own jq. The [env] entry makes the file one mise runs
-# only once trusted, as plain [tools] pins are not.
-MISE_TOML = '[env]\nIMAGE_TEST = "1"\n[tools]\njq = "1.7.1"\n'
+JQ = '1.7.1'
 CHECKOUTS = {
     'dev': '/tmp/checkout-dev',
     'root': '/tmp/checkout-root',
@@ -19,24 +17,32 @@ def installed(ref):
     with container(ref, command=('sleep', 'infinity')) as made:
         made.start()
         for user in ('dev', 'root'):
-            made.run(*SHELLS[user], f'mkdir {CHECKOUTS[user]} && cat >{CHECKOUTS[user]}/mise.toml', input=MISE_TOML)
+            made.run(*SHELLS[user], f'mkdir {CHECKOUTS[user]} && cat >{CHECKOUTS[user]}/mise.toml', input=mise_toml(JQ))
             made.run(*SHELLS[user], f'cd {CHECKOUTS[user]} && mise install -q')
         yield made
 
 
 @given(
-    'dev and root have each installed the tools of a checkout, with no terminal to answer questions',
+    parsers.parse(
+        "dev and root have each installed jq {version} from a checkout's mise.toml, with no terminal to answer questions"
+    ),
     target_fixture='core',
 )
-def checkouts(installed):
+def checkouts(installed, version):
+    assert version == JQ
     return installed
 
 
-@then(parsers.parse("an interactive shell of {user} looks for tools in dev's, then root's, mise tools first"))
-def shims_first(core, user):
+@then(
+    parsers.parse(
+        'an interactive shell of {user} looks for tools first in the mise tools of {first:w}, then of {second:w}'
+    )
+)
+def shims_first(core, user, first, second):
     # Interactive, since that is where start-up files could reorder PATH.
     path = core.out(*SHELLS[user], 'bash -ic "echo \\$PATH" 2>/dev/null')
-    assert path.startswith(f'{SHIMS}:/root/.local/share/mise/shims:'), path
+    homes = [core.out('getent', 'passwd', owner).split(':')[5] for owner in (first, second)]
+    assert path.split(':')[:2] == [f'{home}/.local/share/mise/shims' for home in homes]
 
 
 @then("tools installed by mise are not on sudo's PATH")
@@ -45,20 +51,21 @@ def sudo_path(core):
     assert path and 'mise' not in path, path
 
 
-@then(parsers.parse("{user} gets the repository's tools inside the checkout"))
-def inside(core, user):
-    assert core.out(*SHELLS[user], f'cd {CHECKOUTS[user]} && jq --version') == 'jq-1.7.1'
+@then(parsers.parse('{user} gets jq {version} inside the checkout'))
+def inside(core, user, version):
+    assert core.out(*SHELLS[user], f'cd {CHECKOUTS[user]} && jq --version') == f'jq-{version}'
 
 
-@then(parsers.parse("{user} gets the image's tools outside it"))
-def outside(core, user):
-    assert core.out(*SHELLS[user], 'cd / && jq --version') == core.out('/usr/bin/env', '-C', '/', 'jq', '--version')
-    assert core.out(*SHELLS[user], 'cd / && jq --version') != 'jq-1.7.1'
+@then(parsers.parse("{user} gets the image's jq, not {version}, outside it"))
+def outside(core, user, version):
+    # sudo's PATH holds no mise tools, so its jq is the image's.
+    images_own = core.out(*SHELLS['dev'], 'cd / && sudo -n jq --version')
+    assert core.out(*SHELLS[user], 'cd / && jq --version') == images_own != f'jq-{version}'
 
 
-@then("root's tools are in root's own home")
-def roots_home(core):
-    assert core.ok('test', '-d', '/root/.local/share/mise/installs/jq/1.7.1')
+@then(parsers.parse("root's jq {version} is in root's own home"))
+def roots_home(core, version):
+    assert core.ok('test', '-d', f'/root/.local/share/mise/installs/jq/{version}')
 
 
 @then("nothing in dev's home belongs to root")

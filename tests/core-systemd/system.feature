@@ -19,7 +19,7 @@ Feature: A running core systemd image
     Then the Docker service is active
     And the engine runs a container to completion
 
-  Scenario: Dev's services need no login
+  Scenario: Dev's service manager needs no login
     Given nobody has logged in
     Then dev's systemd user manager is running
 
@@ -29,7 +29,7 @@ Feature: A running core systemd image
   Scenario: The SSH client
     Then dev can start an SSH agent and query it
 
-  Scenario: The operating system does not update itself
+  Scenario: No operating system update is scheduled
     Then no operating system update is scheduled or running
 
   Scenario: The Docker cleanup is scheduled

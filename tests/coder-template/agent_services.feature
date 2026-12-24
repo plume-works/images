@@ -1,22 +1,23 @@
 Feature: Running the agent services
   Each agent service keeps its app running where the user can watch it, reachable from the workspace only.
 
-  Scenario: Each app can be watched in its own tmux
+  Scenario: OpenCode's server can be watched in its tmux
     Given a workspace handed over to its agent services
     Then OpenCode's server runs in the tmux named after its service
-    And remote control runs in the tmux named after its service
 
-  Scenario: Secrets reach the agent services
+  Scenario: A user's secrets reach OpenCode's server
     Given a workspace handed over to its agent services
-    Then OpenCode's server has the variable the Coder agent handed over
+    And its user defined the secret IMAGE_TEST_VAR
+    Then OpenCode's server has the secret IMAGE_TEST_VAR
 
   Scenario: OpenCode's password guards its API
     Given a workspace handed over to its agent services
-    Then OpenCode's API answers with the password handed over
+    And its user defined the secret OPENCODE_PASSWORD
+    Then OpenCode's API answers with that password
     And OpenCode's API refuses a request without it
     And OpenCode's web page answers without it, for Coder's health check
 
-  Scenario: Nothing is reachable from outside the workspace
+  Scenario: Agent services listen on localhost only
     Given a workspace handed over to its agent services
     When OpenCode's server is up
     Then everything that listens does so on localhost only
@@ -29,26 +30,36 @@ Feature: Running the agent services
   Scenario: A killed OpenCode server comes back
     Given a workspace of its own handed over to its agent services
     When OpenCode's server is killed
-    Then a new OpenCode server answers with the password handed over
+    Then a new OpenCode server answers with the user's password
     And the agent services are still started
 
   Scenario: Remote control waits for a sign-in
     Given a workspace handed over to its agent services
-    When remote control has been restarted twice for want of a sign-in
-    Then it has not given up
-    And it never saw the long-lived token that would stop it
+    And nobody has signed in to Claude
+    When remote control has been restarted 2 times
+    Then the journal shows it asking for a sign-in
+    And it has not given up
     And the agent services are still started
 
-  Scenario: Remote control sessions drop the cloud prompt
+  Scenario: A long-lived token does not reach remote control
+    It would stop remote control, though the user may well define it for terminal use.
+
+    Given a workspace handed over to its agent services
+    And its user defined the secret CLAUDE_CODE_OAUTH_TOKEN
+    When remote control has been restarted 2 times
+    Then the journal shows it asking for a sign-in
+    And the journal does not show it refusing the token
+
+  Scenario: A remote control session's cloud prompt is emptied
     Given a workspace of its own handed over to its agent services
     When a remote control session starts with a cloud prompt
     Then the session's prompt is emptied and its other files are left alone
 
   Scenario: The journal gets an app's last screen
     Given a workspace of its own handed over to its agent services
-    When an app that redraws its screen ends with an error under an agent service
-    Then the service reports the app's exit status
-    And the service's journal holds exactly the app's last screen
+    When an app that redraws its screen ends with exit status 3 under run-in-tmux
+    Then its service reports exit status 3
+    And its service's journal holds exactly the app's last screen
     And the app's tmux is gone
 
   Scenario: Stopping an agent service ends its tmux

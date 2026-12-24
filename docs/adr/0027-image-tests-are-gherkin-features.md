@@ -4,8 +4,12 @@ An image's promises are written as Gherkin features, in the glossary's words, an
 feature says what a user of the image can count on; how that is checked stays out of it, so the features can be
 read, and reviewed, as the list of what each image promises.
 
-Every scenario passes on its own and in any order. Scenarios that only observe share a running container, because
-starting one is slow; a scenario that changes what another could see gets its own. One run then reports every broken
+That holds only while the text is what is checked, so a promise's facts belong to the feature. Its values are read
+from the text by the check. Its preconditions are stated, and checked to hold. Its title claims no more than its
+steps check.
+
+Every scenario passes on its own and in any order. Scenarios that only observe may share a running container, because
+starting systemd is slow; a scenario that changes what another could see gets its own. One run then reports every broken
 promise, not only the first.
 
 ## Considered Options

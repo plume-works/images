@@ -5,11 +5,16 @@ Feature: What the core image holds
     Given a container of the core image
     Then its default user is root
 
-  Scenario: The homes carry nothing of ours
+  Scenario Outline: The homes carry nothing of ours
     Agent settings, plugins, skills, MCP servers and credentials would all show up here.
 
     Given a container of the core image
-    Then the homes of root and dev hold only shell start-up files
+    Then the home of <user> holds only shell start-up files
+
+    Examples:
+      | user |
+      | root |
+      | dev  |
 
   Scenario: The shared user dev
     Given a container of the core image
@@ -41,10 +46,22 @@ Feature: What the core image holds
     Given a container of the core image
     Then OpenCode is version 2
 
-  Scenario: Python is Ubuntu's own
+  Scenario Outline: Python is Ubuntu's own
     Given a container of the core image
-    Then python and python3 are Ubuntu's
+    Then <command> is Ubuntu's Python
 
-  Scenario: Node.js is left to the repositories that need it
+    Examples:
+      | command |
+      | python  |
+      | python3 |
+
+  Scenario Outline: Node.js is left to the repositories that need it
     Given a container of the core image
-    Then Node.js is not installed
+    Then <command> is not installed
+
+    Examples:
+      | command |
+      | node    |
+      | nodejs  |
+      | npm     |
+      | npx     |

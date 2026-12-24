@@ -3,9 +3,10 @@ Feature: Changing a dev container
 
   Scenario: Changed tools are installed at the next start
     Given a repository that uses the usage doc's snippet
-    And it was opened, its tools changed and its dev container stopped
-    When it is opened again
-    Then its dev container is the same one, with the changed tools
+    And it was opened asking for jq 1.7.1, then its dev container was stopped
+    When its mise.toml asks for jq 1.8.0 instead and it is opened again
+    Then it has the same dev container
+    And it gets jq 1.8.0
 
   Scenario: Home survives a rebuild
     Given a repository that uses the usage doc's snippet
@@ -17,7 +18,7 @@ Feature: Changing a dev container
     The Feature has no entrypoint of its own: Features that start daemons clash with systemd.
 
     Given a repository that uses the usage doc's snippet
-    And it adds a devcontainer Feature
+    And it adds the devcontainer Feature ghcr.io/devcontainers/features/github-cli:1
     When it is opened
     Then systemd is the main process
-    And the Feature is applied
+    And the devcontainer Feature ghcr.io/devcontainers/features/github-cli:1 is applied

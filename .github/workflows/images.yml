@@ -40,6 +40,8 @@ jobs:
           filters: |
             - 'images/**'
             - 'tests/**'
+            - 'pyproject.toml'
+            - 'uv.lock'
             - '.github/scripts/images.sh'
             - '.github/scripts/publish.py'
             - '.github/workflows/images.yml'

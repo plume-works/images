@@ -1,7 +1,7 @@
 import time
 
 import pytest
-from pytest_bdd import scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 from support import eventually
 
 scenarios('agent_services.feature')
@@ -16,7 +16,7 @@ SESSION = '/home/dev/.claude/bridge-spawn/image-test-session'
 def server(workspace):
     """The PID of OpenCode's server, once it answers."""
     eventually(60, workspace.opencode_pid, "OpenCode's server runs in its pane")
-    eventually(60, workspace.opencode_answers, "OpenCode's server answers with the password handed over")
+    eventually(60, workspace.opencode_answers, "OpenCode's server answers with the user's password")
     return workspace.opencode_pid()
 
 
@@ -29,20 +29,18 @@ def opencode_pane(server):
     assert server
 
 
-@then('remote control runs in the tmux named after its service')
-def remote_control_pane(workspace):
-    # With no sign-in its pane lives about a second before each restart: too briefly to catch reliably. Its error
-    # reaches the journal only as the pane's last screen, which run-in-tmux reads from the socket.
-    eventually(60, lambda: SIGNED_OUT in workspace.journal(REMOTE_CONTROL), 'remote control asks for a sign-in')
+@given(parsers.parse('its user defined the secret {name}'))
+def secret(workspace, name):
+    assert workspace.environment().get(name), f'{name} was not handed over'
 
 
-@then("OpenCode's server has the variable the Coder agent handed over")
-def variable_reached(workspace, server):
+@then(parsers.parse("OpenCode's server has the secret {name}"))
+def secret_reached(workspace, server, name):
     environment = workspace.dev.out('cat', f'/proc/{server}/environ').split('\0')
-    assert 'IMAGE_TEST_VAR=image-test-imported' in environment
+    assert f'{name}={workspace.environment()[name]}' in environment
 
 
-@then("OpenCode's API answers with the password handed over")
+@then("OpenCode's API answers with that password")
 def api_answers(server):
     assert server
 
@@ -95,7 +93,7 @@ def kill_server(workspace, server):
     return server
 
 
-@then('a new OpenCode server answers with the password handed over')
+@then("a new OpenCode server answers with the user's password")
 def server_back(workspace, killed):
     eventually(
         60,
@@ -109,11 +107,21 @@ def target_active(workspace):
     assert workspace.user_active('agent-services.target')
 
 
-@when('remote control has been restarted twice for want of a sign-in')
-def remote_control_retried(workspace):
+@given('nobody has signed in to Claude')
+def signed_out(workspace):
+    assert '"loggedIn": false' in workspace.dev.says('claude', 'auth', 'status')
+
+
+@when(parsers.parse('remote control has been restarted {times:d} times'))
+def remote_control_retried(workspace, times):
     eventually(
-        90, lambda: int(workspace.user_unit(REMOTE_CONTROL, 'NRestarts')) >= 2, 'remote control is restarted twice'
+        90, lambda: int(workspace.user_unit(REMOTE_CONTROL, 'NRestarts')) >= times, 'remote control is restarted'
     )
+
+
+@then('the journal shows it asking for a sign-in')
+def asks_for_sign_in(workspace):
+    # Its error reaches the journal only as its pane's last screen, which run-in-tmux reads from its tmux.
     assert SIGNED_OUT in workspace.journal(REMOTE_CONTROL)
 
 
@@ -122,9 +130,8 @@ def not_given_up(workspace):
     assert not workspace.user_failed(REMOTE_CONTROL)
 
 
-@then('it never saw the long-lived token that would stop it')
+@then('the journal does not show it refusing the token')
 def token_kept_back(workspace):
-    # With the variable its error would say a full-scope login token is required.
     assert 'full-scope login token' not in workspace.journal(REMOTE_CONTROL)
 
 
@@ -142,23 +149,24 @@ def prompt_emptied(workspace):
     assert workspace.dev.out('cat', f'{SESSION}/mcp.json') == '{}'
 
 
-@when('an app that redraws its screen ends with an error under an agent service')
-def redrawing_app(workspace):
+@when(parsers.parse('an app that redraws its screen ends with exit status {status:d} under run-in-tmux'))
+def redrawing_app(workspace, status):
     # Remote control redraws its status about once a second, but only once signed in: this stands in for it.
     app = r"""
       for i in $(seq 10); do printf "\033[1A\033[2Kstatus %s\n" "$i"; sleep 0.2; done
-      echo stopping; exit 3"""
+      echo stopping; exit "$0"
+    """
     service = ('systemd-run', '--user', '-q', '--unit', 'redraw', '/usr/local/bin/run-in-tmux', 'redraw')
-    workspace.dev.run(*service, 'sh', '-c', app)
+    workspace.dev.run(*service, 'sh', '-c', app, str(status))
     eventually(30, lambda: workspace.user_unit('redraw.service', 'ActiveState') == 'failed', 'the app ends')
 
 
-@then("the service reports the app's exit status")
-def exit_status(workspace):
-    assert workspace.user_unit('redraw.service', 'ExecMainStatus') == '3'
+@then(parsers.parse('its service reports exit status {status}'))
+def exit_status(workspace, status):
+    assert workspace.user_unit('redraw.service', 'ExecMainStatus') == status
 
 
-@then("the service's journal holds exactly the app's last screen")
+@then("its service's journal holds exactly the app's last screen")
 def last_screen(workspace):
     # What the service itself wrote, without systemd's own lines about it.
     wrote = ('journalctl', '--user', '_SYSTEMD_USER_UNIT=redraw.service', '--no-pager', '-q', '-o', 'cat')

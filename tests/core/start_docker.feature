@@ -1,10 +1,19 @@
 Feature: Starting a Docker engine in a CI job
   A CI job's container runs no systemd, so the job starts the engine itself with start-docker.
 
-  Scenario: The Docker command-line tools
+  Scenario Outline: The Docker command-line tools
     Given a privileged container with a volume for the engine
-    Then the Docker CLI, Buildx and Compose answer
-    And dev is in the docker group
+    Then <command> reports its version
+
+    Examples:
+      | command        |
+      | docker         |
+      | docker buildx  |
+      | docker compose |
+
+  Scenario: Dev may use the engine
+    Given a privileged container with a volume for the engine
+    Then dev is in the docker group
 
   Scenario: The engine is ready once start-docker returns
     Given a privileged container with a volume for the engine

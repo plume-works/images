@@ -9,14 +9,13 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from pytest_bdd import given, then
-from support import Container, diagnosed, image, live, sh, system_state
+from pytest_bdd import given, parsers, then
+from support import Container, diagnosed, image, live, mise_toml, sh, system_state
 
 # renovate: datasource=npm depName=@devcontainers/cli
 DEVCONTAINER_CLI_VERSION = '0.93.0'
 
 USAGE_DOC = Path(__file__).parents[2] / 'docs/usage/devcontainer-base.md'
-# The jsonc block after the marker.
 SNIPPET = re.compile(r'<!-- image-test: privileged -->\s*```jsonc\n(.*?)^```', re.DOTALL | re.MULTILINE)
 
 
@@ -62,10 +61,8 @@ class DevContainer:
         directory.mkdir(exist_ok=True)
         (directory / 'devcontainer.json').write_text(json.dumps(config | {'image': self.ref} | extra))
 
-    def pin_jq(self, version: str) -> None:
-        # Unpinned by Renovate: it only has to differ from the image's own jq. The [env] entry makes the file one mise
-        # runs only once trusted, as plain [tools] pins are not.
-        (self.folder / 'mise.toml').write_text(f'[env]\nIMAGE_TEST = "1"\n[tools]\njq = "{version}"\n')
+    def ask_for_jq(self, version: str) -> None:
+        (self.folder / 'mise.toml').write_text(mise_toml(version))
 
     def read_configuration(self) -> dict:
         args = ('--workspace-folder', str(self.folder), '--include-merged-configuration')
@@ -146,7 +143,7 @@ def own_repository(ref):
 @pytest.fixture(scope='module')
 def shared_repository(ref):
     with repository(ref) as made:
-        made.pin_jq('1.7.1')
+        made.ask_for_jq('1.7.1')
         made.up()
         yield made
 
@@ -156,6 +153,16 @@ def opened_repository(shared_repository):
     return shared_repository
 
 
-@then('systemd is the main process')
-def pid_1(repo):
-    assert repo.out('ps', '-o', 'comm=', '-p', '1') == 'systemd'
+@given(parsers.parse('its mise.toml asks for jq {version}'))
+def asks_for_jq(repo, version):
+    assert (repo.folder / 'mise.toml').read_text() == mise_toml(version)
+
+
+@then(parsers.parse('it gets jq {version}'))
+def gets_jq(repo, version):
+    assert repo.out('jq', '--version') == f'jq-{version}'
+
+
+@then(parsers.parse('{process} is the main process'))
+def pid_1(repo, process):
+    assert repo.out('ps', '-o', 'comm=', '-p', '1') == process

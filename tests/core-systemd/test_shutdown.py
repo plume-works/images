@@ -1,6 +1,6 @@
 import time
 
-from pytest_bdd import given, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 from support import clean_up
 
 scenarios('shutdown.feature')
@@ -17,11 +17,10 @@ def stopped(system):
     system.stop()
 
 
-@when('the container is stopped, and started again after a while')
-def restarted(system):
+@when(parsers.parse('the container is stopped, and started again {seconds:d} seconds later'))
+def restarted(system, seconds):
     system.stop()
-    # Long enough that the inner container is older than the age the cleanup is given below.
-    time.sleep(30)
+    time.sleep(seconds)
     system.start()
     system.wait_until_booted()
 
@@ -39,10 +38,14 @@ def engine_back(system):
     system.run('docker', 'info')
 
 
-@then('the Docker cleanup does not count the time the system was down')
-def downtime_not_counted(system):
-    # Less than the time since the shutdown, more than the time since the inner engine started.
-    clean_up(system, '20s')
+@then(
+    parsers.parse(
+        'the Docker cleanup with every age set to "{age}" keeps the container, not counting the time the system was down'
+    )
+)
+def downtime_not_counted(system, age):
+    # The age is less than the time since the shutdown, and more than the time since the inner engine started.
+    clean_up(system, age)
     assert system.ok('docker', 'inspect', 'running')
 
 

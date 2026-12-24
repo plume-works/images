@@ -3,7 +3,7 @@ Feature: Repository tools from mise.toml
 
   Scenario Outline: Tools installed by mise come first on PATH
     Given a container of the core image
-    Then an interactive shell of <user> looks for tools in dev's, then root's, mise tools first
+    Then an interactive shell of <user> looks for tools first in the mise tools of dev, then of root
 
     Examples:
       | user                 |
@@ -16,9 +16,9 @@ Feature: Repository tools from mise.toml
     Then tools installed by mise are not on sudo's PATH
 
   Scenario Outline: A repository's tools win in its checkout, and only there
-    Given dev and root have each installed the tools of a checkout, with no terminal to answer questions
-    Then <user> gets the repository's tools inside the checkout
-    And <user> gets the image's tools outside it
+    Given dev and root have each installed jq 1.7.1 from a checkout's mise.toml, with no terminal to answer questions
+    Then <user> gets jq 1.7.1 inside the checkout
+    And <user> gets the image's jq, not 1.7.1, outside it
 
     Examples:
       | user |
@@ -26,10 +26,10 @@ Feature: Repository tools from mise.toml
       | root |
 
   Scenario: A new login still trusts the checkout
-    Given dev and root have each installed the tools of a checkout, with no terminal to answer questions
-    Then a fresh login of dev gets the repository's tools inside the checkout
+    Given dev and root have each installed jq 1.7.1 from a checkout's mise.toml, with no terminal to answer questions
+    Then a fresh login of dev gets jq 1.7.1 inside the checkout
 
   Scenario: Root's tools stay out of dev's home
-    Given dev and root have each installed the tools of a checkout, with no terminal to answer questions
-    Then root's tools are in root's own home
+    Given dev and root have each installed jq 1.7.1 from a checkout's mise.toml, with no terminal to answer questions
+    Then root's jq 1.7.1 is in root's own home
     And nothing in dev's home belongs to root

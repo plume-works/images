@@ -144,11 +144,16 @@ def system_state(system: Container) -> str:
 
 
 def eventually(seconds: float, condition: Callable[[], object], what: str) -> None:
-    """Poll often enough to catch a pane that lives briefly."""
     end = time.monotonic() + seconds
     while not condition():
         assert time.monotonic() < end, f'not within {seconds} seconds: {what}'
         time.sleep(0.1)
+
+
+def mise_toml(jq: str) -> str:
+    """A repository's mise.toml. The [env] entry makes it one mise runs only once trusted, as plain [tools] pins are
+    not. The jq is unpinned by Renovate: it only has to differ from the image's own."""
+    return f'[env]\nIMAGE_TEST = "1"\n[tools]\njq = "{jq}"\n'
 
 
 def matches(pattern: str, text: str) -> bool:
