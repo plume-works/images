@@ -174,6 +174,17 @@ docker run --rm hello-world | grep 'Hello from Docker!' >/dev/null || fail "a co
 su dev -c 'docker run --rm hello-world' | grep 'Hello from Docker!' >/dev/null || fail "a container did not run as dev"
 docker run --rm --memory 64m hello-world >/dev/null || fail "a container with a memory limit did not run"
 pass "the engine runs a container to completion, as root and as dev"
+
+id=$(docker create hello-world)
+logs=$(docker inspect -f '{{.HostConfig.LogConfig.Type}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' "$id")
+docker rm "$id" >/dev/null
+[ "$logs" = "json-file 10m 3" ] || fail "a container's log is not limited to 3 files of 10m: '$logs'"
+pass "a container's log is limited to 3 files of 10 MB"
+
+# The engine reads daemon.json's 10GB as 10 GiB.
+builder=$(docker buildx inspect)
+grep -E 'Max Used Space:[[:space:]]+10GiB' <<<"$builder" >/dev/null || fail "the build cache is not limited to 10 GiB: $builder"
+pass "the build cache is limited to 10 GiB"
 CHECKS
 
 # refuses WHY PATTERN DOCKER-RUN-ARGS...: start-docker, run in a container made from these arguments, fails,
