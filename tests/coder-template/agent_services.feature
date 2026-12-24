@@ -22,12 +22,12 @@ Feature: Running the agent services
     Then everything that listens does so on localhost only
 
   Scenario: A user's own window does not disturb OpenCode
-    Given a workspace handed over to its agent services
+    Given a workspace of its own handed over to its agent services
     When a user opens a window beside OpenCode's, and it ends
     Then the same OpenCode server is still running
 
   Scenario: A killed OpenCode server comes back
-    Given a workspace handed over to its agent services
+    Given a workspace of its own handed over to its agent services
     When OpenCode's server is killed
     Then a new OpenCode server answers with the password handed over
     And the agent services are still started
@@ -40,12 +40,12 @@ Feature: Running the agent services
     And the agent services are still started
 
   Scenario: Remote control sessions drop the cloud prompt
-    Given a workspace handed over to its agent services
+    Given a workspace of its own handed over to its agent services
     When a remote control session starts with a cloud prompt
     Then the session's prompt is emptied and its other files are left alone
 
   Scenario: The journal gets an app's last screen
-    Given a workspace handed over to its agent services
+    Given a workspace of its own handed over to its agent services
     When an app that redraws its screen ends with an error under an agent service
     Then the service reports the app's exit status
     And the service's journal holds exactly the app's last screen

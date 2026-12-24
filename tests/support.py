@@ -83,6 +83,28 @@ class Container:
 live: dict[str, Container] = {}
 
 
+def diagnose(system: Container) -> str:
+    if not system.ok('true'):
+        return 'not running'
+    commands = (
+        ('systemctl', '--failed', '--no-pager'),
+        *system.diagnostics,
+        ('journalctl', '-b', '--no-pager', '-n', '50'),
+    )
+    return '\n'.join(f'$ {" ".join(command)}\n{system.says(*command)}' for command in commands)
+
+
+@contextmanager
+def diagnosed() -> Iterator[None]:
+    """Adds every live container's state to an error in setting one up: the failure report comes after its removal."""
+    try:
+        yield
+    except Exception as e:
+        for system in live.values():
+            e.add_note(f'container {system.name}:\n{diagnose(system)}')
+        raise
+
+
 @contextmanager
 def container(ref: str, *run_args: str, command: tuple[str, ...] = (), diagnostics=()) -> Iterator[Container]:
     """A container that is created but not started, removed with its volumes at the end."""
@@ -90,7 +112,8 @@ def container(ref: str, *run_args: str, command: tuple[str, ...] = (), diagnosti
     try:
         sh('docker', 'create', '--name', made.name, *run_args, ref, *command)
         live[made.name] = made
-        yield made
+        with diagnosed():
+            yield made
     finally:
         live.pop(made.name, None)
         sh('docker', 'rm', '-f', '--volumes', made.name, check=False)

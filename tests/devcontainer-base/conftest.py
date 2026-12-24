@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from pytest_bdd import given, then
-from support import Container, image, live, sh, system_state
+from support import Container, diagnosed, image, live, sh, system_state
 
 # renovate: datasource=npm depName=@devcontainers/cli
 DEVCONTAINER_CLI_VERSION = '0.93.0'
@@ -126,7 +126,8 @@ def repository(ref: str) -> Iterator[DevContainer]:
         made = DevContainer(Path(folder), ref)
         made.configure()
         try:
-            yield made
+            with diagnosed():
+                yield made
         finally:
             made.remove()
 

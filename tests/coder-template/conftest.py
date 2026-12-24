@@ -198,3 +198,8 @@ def hand_over(ref):
 @pytest.fixture
 def repo_settings():
     return REPO_SETTINGS
+
+
+@given('a workspace of its own handed over to its agent services', target_fixture='workspace')
+def own_workspace(hand_over):
+    return hand_over()

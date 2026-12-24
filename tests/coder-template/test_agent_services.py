@@ -1,7 +1,7 @@
 import time
 
 import pytest
-from pytest_bdd import given, scenarios, then, when
+from pytest_bdd import scenarios, then, when
 from support import eventually
 
 scenarios('agent_services.feature')
@@ -22,11 +22,6 @@ def server(workspace):
 
 def http_status(workspace, url: str) -> str:
     return workspace.dev.out('curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', url, check=False)
-
-
-@given('a workspace of its own handed over to its agent services', target_fixture='workspace')
-def own_workspace(hand_over):
-    return hand_over()
 
 
 @then("OpenCode's server runs in the tmux named after its service")
