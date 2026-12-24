@@ -140,7 +140,9 @@ in_container systemctl daemon-reload
 docker stop -t 60 "$container" >/dev/null
 code=$(docker inspect -f '{{.State.ExitCode}}' "$container")
 [ "$code" != 137 ] || fail "docker stop killed the container instead of shutting systemd down"
-[ "$code" = 130 ] || fail "the container exited with $code, not 130 (systemd's halt in a container)"
+# systemd ends by calling reboot(2), which the kernel turns into 130. Where the call is refused, as in a container
+# run inside a sysbox one, systemd exits with 0 instead.
+[[ "$code" = 130 || "$code" = 0 ]] || fail "the container exited with $code, neither 130 nor 0 (systemd's halt in a container)"
 pass "docker stop shuts systemd down cleanly"
 
 # Long enough that `running`, stopped by the shutdown, is older than the age set after boot.
