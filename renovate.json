@@ -22,6 +22,14 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "The quill-gha commit whose review workflow ai-responder.yml calls. It has no releases, so the pin follows main",
+      "managerFilePatterns": ["/^\\.github/workflows/ai-responder\\.yml$/"],
+      "matchStrings": ["uses: plume-works/quill-gha/\\S+@(?<currentDigest>[0-9a-f]{40}) # (?<currentValue>\\S+)"],
+      "depNameTemplate": "https://github.com/plume-works/quill-gha",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
       "description": "Docker images of pre-commit hooks",
       "managerFilePatterns": ["/^\\.pre-commit-config\\.yaml$/"],
       "matchStrings": ["(?<depName>[a-z0-9./-]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
@@ -71,6 +79,11 @@
       "description": "Terraform modules from the Coder registry bump with no release wait: the registry publishes no release timestamps, so the wait would hold every update forever, silently",
       "matchDatasources": ["terraform-module"],
       "matchPackageNames": ["registry.coder.com/**"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Commits followed on a branch bump with no release wait: git refs carry no timestamps, so the wait would hold every update forever",
+      "matchDatasources": ["git-refs"],
       "minimumReleaseAge": null
     },
     {

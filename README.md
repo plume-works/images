@@ -87,6 +87,11 @@ uv run pre-commit install
 uv run pre-commit run --all-files
 ```
 
+### AI review
+
+[quill-gha](https://github.com/plume-works/quill-gha) reviews every pull request as `plume-works-quill[bot]`, and
+approves Renovate's without a review. Its README covers the labels that request or block a review, and the setup.
+
 ### How versions are updated
 
 Everything is pinned, and a pin changes only through a pull request that passes the same build, test and `pr-N`
