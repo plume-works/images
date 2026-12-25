@@ -17,10 +17,10 @@ VARIABLE = 'image-test-imported'
 PASSWORD = 'image-test-password'
 OAUTH_TOKEN = 'not-a-token'
 
-STARTUP = Path(__file__).parents[2] / 'templates/coder/startup.sh'
+STARTUP = Path(__file__).parents[2] / 'templates/coder/startup.py'
 
 # A stand-in for coder_agent.init_script. It records what the agent would see, makes the repository to clone, then runs
-# the template's startup script.
+# the template's startup script as Coder does: the shebang's words, then -c and the script's text.
 # The other variables stand for Coder user secrets and the template's agent variables. CLAUDE_CODE_OAUTH_TOKEN is a
 # secret a user may well define for terminal use, and it would stop remote control.
 AGENT_INIT = """#!/usr/bin/env sh
@@ -33,8 +33,8 @@ export REPO_URL={origin} REPO_BRANCH={branch} REPO_DIR={repo}
 export IMAGE_TEST_VAR={variable} OPENCODE_PASSWORD={password} CLAUDE_CODE_OAUTH_TOKEN={oauth_token}
 export CLAUDE_PREAPPROVE_REMOTE_CONTROL={approve} CLAUDE_PREAPPROVE_TRUST_WORKSPACE={approve}
 export CLAUDE_INSTALL_REPO_PLUGINS={plugins}
-status=0
-bash /etc/coder/startup.sh >/home/dev/startup-log 2>&1 </dev/null || status=$?
+status=0 script=/etc/coder/startup.py
+$(sed -n '1s/^#!//p' $script) -c "$(cat $script)" >/home/dev/startup-log 2>&1 </dev/null || status=$?
 echo "$status" >/home/dev/startup-status
 exec sleep infinity
 """
@@ -203,7 +203,7 @@ def handed_over(
     with container(ref, *SYSTEM, diagnostics=DIAGNOSTICS) as system:
         upload(system, '/home/dev', home, uid=1000, mode=0o644, links=links)
         upload(
-            system, '/etc/coder', {'agent-init.sh': agent_init, 'startup.sh': STARTUP.read_text()}, uid=0, mode=0o755
+            system, '/etc/coder', {'agent-init.sh': agent_init, 'startup.py': STARTUP.read_text()}, uid=0, mode=0o755
         )
         upload(system, '/etc/coder', {'agent-token': f'{TOKEN}\n'}, uid=1000, mode=0o600)
         system.start()
