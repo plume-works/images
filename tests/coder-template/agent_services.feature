@@ -19,17 +19,19 @@ Feature: Running the agent services
 
   Scenario: Agent services listen on localhost only
     Given a workspace handed over to its agent services
-    When OpenCode's server is up
+    And OpenCode's server is up
     Then everything that listens does so on localhost only
 
   Scenario: A user's own window does not disturb OpenCode
     Given a workspace of its own handed over to its agent services
+    And OpenCode's server is up
     When a user opens a window beside OpenCode's, and it ends
     Then the same OpenCode server is still running
 
   Scenario: A killed OpenCode server comes back
     Given a workspace of its own handed over to its agent services
     And its user defined the secret OPENCODE_PASSWORD
+    And OpenCode's server is up
     When OpenCode's server is killed
     Then a new OpenCode server answers with the user's password
     And the agent services are still started
@@ -54,6 +56,7 @@ Feature: Running the agent services
 
   Scenario: A remote control session's cloud prompt is emptied
     Given a workspace of its own handed over to its agent services
+    And the prompt scrubber is running
     When a remote control session starts with a cloud prompt
     Then the session's prompt is emptied and its other files are left alone
 
@@ -66,5 +69,6 @@ Feature: Running the agent services
 
   Scenario: Stopping the agent services ends OpenCode's tmux
     Given a workspace of its own handed over to its agent services
+    And OpenCode's tmux is up
     When the agent services are stopped
     Then OpenCode's tmux is gone

@@ -113,8 +113,9 @@ class DevContainer:
             sh('docker', 'volume', 'rm', volume, check=False)
         # The CLI's derived images are named after the workspace folder.
         derived = f'reference=vsc-{self.folder.name.lower()}-*'
-        for name in set(sh('docker', 'images', '-q', '--filter', derived).stdout.split()):
-            sh('docker', 'rmi', '-f', name, check=False)
+        # By tag, not ID: another worker's image, built from the same inputs, may share the ID.
+        for tag in sh('docker', 'images', '--format', '{{.Repository}}:{{.Tag}}', '--filter', derived).stdout.split():
+            sh('docker', 'rmi', tag, check=False)
 
 
 @contextmanager

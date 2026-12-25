@@ -8,7 +8,8 @@ That holds only while the text is what is checked, so a promise's facts belong t
 from the text by the check. Its preconditions are stated, and checked to hold. Its title claims no more than its
 steps check.
 
-Every scenario passes on its own and in any order. Scenarios that only observe may share a running container, because
+A scenario is written to pass on its own and in any order; no run shuffles them, so that is for review to see to.
+Scenarios that only observe may share a running container, because
 starting systemd is slow; a scenario that changes what another could see gets its own. One run of an image's
 tests then reports every broken promise of that image, not only the first.
 
@@ -25,4 +26,5 @@ tests then reports every broken promise of that image, not only the first.
 
 - Running the image tests takes development packages, which the images themselves never carry.
 - Images are tested parent first, and CI skips every image after the first that fails, even one not built on it.
+- Testing an image takes longer than the shell scripts did, since each changing scenario starts a system of its own.
 - Tests of the repository's own scripts are not promises to anyone, and stay plain pytest.

@@ -55,7 +55,7 @@ def page_answers(workspace):
     assert http_status(workspace, 'http://127.0.0.1:4096/') == '200'
 
 
-@when("OpenCode's server is up")
+@given("OpenCode's server is up")
 def server_up(server):
     assert server
 
@@ -135,9 +135,13 @@ def token_kept_back(workspace):
     assert 'full-scope login token' not in workspace.journal(REMOTE_CONTROL)
 
 
+@given('the prompt scrubber is running')
+def scrubber_running(workspace):
+    assert workspace.user_active('claude-bridge-prompt-scrub.service')
+
+
 @when('a remote control session starts with a cloud prompt')
 def session_starts(workspace):
-    assert workspace.user_active('claude-bridge-prompt-scrub.service')
     files = f"echo cloud >{SESSION}/append-system-prompt.txt && echo '{{}}' >{SESSION}/mcp.json"
     workspace.dev.run('sh', '-c', f'mkdir {SESSION} && {files}')
 
@@ -178,9 +182,13 @@ def tmux_gone(workspace):
     assert not workspace.has_tmux('redraw')
 
 
+@given("OpenCode's tmux is up")
+def opencode_tmux_up(workspace):
+    eventually(60, lambda: workspace.has_tmux('opencode'), "OpenCode's tmux is up")
+
+
 @when('the agent services are stopped')
 def stop_services(workspace):
-    eventually(60, lambda: workspace.has_tmux('opencode'), "OpenCode's tmux is up")
     workspace.stop_services()
 
 

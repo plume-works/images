@@ -17,7 +17,7 @@ PASSWORD = 'image-test-password'
 
 # A stand-in for coder_agent.init_script. It records what the agent would see, then runs the main path of the
 # template's startup script: clone a repository (here: create one), install its mise.toml's tools, then the hand-off.
-# The startup script's trust-off and failure branches are left to the README's manual check.
+# The startup script's trust-off and failure branches are tested nowhere.
 # The imported variables stand for Coder user secrets and the template's agent variables. CLAUDE_CODE_OAUTH_TOKEN is a
 # secret a user may well define for terminal use, and it would stop remote control.
 AGENT_INIT = """#!/usr/bin/env sh
