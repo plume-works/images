@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import tempfile
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -119,8 +120,12 @@ class DevContainer:
 @contextmanager
 def repository(ref: str) -> Iterator[DevContainer]:
     # Needs a Docker daemon that sees this machine's temporary directory (true wherever the daemon is local).
-    with tempfile.TemporaryDirectory(prefix='image-test-') as folder:
-        made = DevContainer(Path(folder), ref)
+    with tempfile.TemporaryDirectory(prefix='image-test-') as parent:
+        # The CLI names images after the folder, and alters a name Docker does not take: a temporary directory's own
+        # name may hold such an underscore, and `remove` would then not find the images.
+        folder = Path(parent) / f'image-test-{uuid.uuid4().hex[:12]}'
+        folder.mkdir()
+        made = DevContainer(folder, ref)
         made.configure()
         try:
             with diagnosed():

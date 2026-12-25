@@ -6,9 +6,6 @@ from support import SHIMS, mise_toml
 
 scenarios('hand_off.feature')
 
-REPO = '/home/dev/repo'
-PLUGIN = 'wanted@test-market'
-
 
 @pytest.fixture
 def agent_saw(workspace):
@@ -16,8 +13,8 @@ def agent_saw(workspace):
 
 
 @then(parsers.parse('the Coder agent ran as {user}, with the token its template uploaded'))
-def agent_identity(agent_saw, user):
-    assert agent_saw[:2] == [user, 'image-test-agent-token']
+def agent_identity(workspace, agent_saw, user):
+    assert agent_saw[:2] == [user, workspace.token]
 
 
 @then("the Coder agent looks for tools among mise's first")
@@ -38,15 +35,8 @@ def repository_tools(workspace, version):
 @then(parsers.parse("a service of dev's in the repository gets jq {version}"))
 def service_tools(workspace, version):
     # Through sh, so the unit's own PATH finds jq: systemd-run resolves a bare name with the caller's PATH.
-    run = ('systemd-run', '--user', '--wait', '--pipe', '--quiet', '-p', f'WorkingDirectory={REPO}')
+    run = ('systemd-run', '--user', '--wait', '--pipe', '--quiet', '-p', f'WorkingDirectory={workspace.repo}')
     assert workspace.dev.out(*run, 'sh', '-c', 'jq --version') == f'jq-{version}'
-
-
-@given('its template chose to pre-approve remote control and to trust the workspace')
-def pre_approval_on(workspace):
-    environment = workspace.environment()
-    assert environment['CLAUDE_PREAPPROVE_REMOTE_CONTROL'] == 'true'
-    assert environment['CLAUDE_PREAPPROVE_TRUST_WORKSPACE'] == 'true'
 
 
 @then("Claude's onboarding is completed")
@@ -61,12 +51,12 @@ def consent(workspace):
 
 @then('the repository is trusted')
 def trusted(workspace):
-    assert workspace.json('.claude.json')['projects'][REPO]['hasTrustDialogAccepted'] is True
+    assert workspace.json('.claude.json')['projects'][workspace.repo]['hasTrustDialogAccepted'] is True
 
 
 @then('project MCP servers are approved for the whole workspace, not just for the repository')
 def mcp_servers(workspace):
-    assert 'enableAllProjectMcpServers' not in workspace.json('.claude.json')['projects'][REPO]
+    assert 'enableAllProjectMcpServers' not in workspace.json('.claude.json')['projects'][workspace.repo]
     assert workspace.json('.claude/settings.json')['enableAllProjectMcpServers'] is True
 
 
@@ -95,26 +85,25 @@ def own_key_kept(workspace):
 def defaults_written(workspace):
     settings = workspace.json('dotfiles/settings.json')
     # What pre-approval and the plugin install add on top.
-    del settings['enableAllProjectMcpServers'], settings['extraKnownMarketplaces'], settings['enabledPlugins'][PLUGIN]
+    del (
+        settings['enableAllProjectMcpServers'],
+        settings['extraKnownMarketplaces'],
+        settings['enabledPlugins'][workspace.plugin],
+    )
     defaults = workspace.dev.out('cat', '/usr/local/share/claude-code/default-settings.json')
     assert settings == json.loads(defaults)
-
-
-@given("its template chose to install the repository's plugins")
-def plugins_on(workspace):
-    assert workspace.environment()['CLAUDE_INSTALL_REPO_PLUGINS'] == 'true'
 
 
 @given('its repository enables one plugin and leaves another off')
 def repository_plugins(workspace):
     settings = json.loads(workspace.files['repo/.claude/settings.json'])
-    assert settings['enabledPlugins'] == {PLUGIN: True, 'off@test-market': False}
+    assert settings['enabledPlugins'] == {workspace.plugin: True, 'off@test-market': False}
 
 
 @then('the plugin the repository enables is installed, and the one it leaves off is not')
 def plugin_installed(workspace):
     installed = workspace.installed_plugins()
-    assert PLUGIN in installed
+    assert workspace.plugin in installed
     assert 'off@test-market' not in installed
 
 
@@ -137,12 +126,13 @@ def timer_due(workspace):
 
 @when(parsers.parse("the repository's plugin moves to version {version} and the plugin install runs again"))
 def new_version(workspace, version):
-    manifest = f'{REPO}/my market/wanted/.claude-plugin/plugin.json'
-    workspace.dev.run('sh', '-c', f'cat >"{manifest}"', input=json.dumps({'name': 'wanted', 'version': version}))
+    workspace.dev.run(
+        'sh', '-c', f'cat >"{workspace.plugin_manifest}"', input=json.dumps({'name': 'wanted', 'version': version})
+    )
     workspace.dev.run('systemctl', '--user', 'start', 'claude-repo-plugins.service')
 
 
 @given(parsers.parse("version {version} of the repository's plugin is installed"))
 @then(parsers.parse("version {version} of the repository's plugin is installed"))
 def version_installed(workspace, version):
-    assert workspace.installed_plugins()[PLUGIN][0]['version'] == version
+    assert workspace.installed_plugins()[workspace.plugin][0]['version'] == version

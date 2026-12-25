@@ -184,7 +184,7 @@ def stop_services(workspace):
     workspace.dev.run('systemctl', '--user', 'stop', 'agent-services.target')
 
 
-@then("no agent service's tmux is left")
-def no_tmux_left(workspace):
+@then("OpenCode's tmux is gone")
+def opencode_tmux_gone(workspace):
+    # Remote control's, under the same run-in-tmux, lives too briefly without a sign-in to be there at the stop.
     assert not workspace.has_tmux('opencode')
-    assert not workspace.has_tmux('claude-remote-control')

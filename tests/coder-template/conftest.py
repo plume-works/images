@@ -37,9 +37,11 @@ exec sleep infinity
 # The repository enables one plugin, and leaves one off, from a marketplace it declares and holds itself, so no
 # network is needed. Its path, with no ./ and with a space, must still be read as the repository's directory.
 MARKET = 'my market'
+PLUGIN = 'wanted@test-market'
+PLUGIN_MANIFEST = f'{MARKET}/wanted/.claude-plugin/plugin.json'
 REPO_SETTINGS = {
     'extraKnownMarketplaces': {'test-market': {'source': {'source': 'directory', 'path': MARKET}}},
-    'enabledPlugins': {'wanted@test-market': True, 'off@test-market': False},
+    'enabledPlugins': {PLUGIN: True, 'off@test-market': False},
 }
 REPO_FILES = {
     f'{MARKET}/.claude-plugin/marketplace.json': json.dumps(
@@ -49,7 +51,7 @@ REPO_FILES = {
             'plugins': [{'name': 'wanted', 'source': './wanted'}, {'name': 'off', 'source': './wanted'}],
         }
     ),
-    f'{MARKET}/wanted/.claude-plugin/plugin.json': json.dumps({'name': 'wanted', 'version': '1.0.0'}),
+    PLUGIN_MANIFEST: json.dumps({'name': 'wanted', 'version': '1.0.0'}),
 }
 
 DIAGNOSTICS = (
@@ -94,6 +96,10 @@ class Workspace:
     # What its home held before it first started: files by path, and links by path to their targets.
     files: dict[str, str] = field(default_factory=dict)
     links: dict[str, str] = field(default_factory=dict)
+    repo: str = REPO
+    token: str = TOKEN
+    plugin: str = PLUGIN
+    plugin_manifest: str = f'{REPO}/{PLUGIN_MANIFEST}'
 
     @property
     def dev(self) -> Container:
@@ -213,3 +219,15 @@ def repo_settings():
 @given('a workspace of its own handed over to its agent services', target_fixture='workspace')
 def own_workspace(hand_over):
     return hand_over()
+
+
+@given('its template chose to pre-approve remote control and to trust the workspace')
+def pre_approval_on(workspace):
+    environment = workspace.environment()
+    assert environment['CLAUDE_PREAPPROVE_REMOTE_CONTROL'] == 'true'
+    assert environment['CLAUDE_PREAPPROVE_TRUST_WORKSPACE'] == 'true'
+
+
+@given("its template chose to install the repository's plugins")
+def plugins_on(workspace):
+    assert workspace.environment()['CLAUDE_INSTALL_REPO_PLUGINS'] == 'true'

@@ -64,7 +64,7 @@ Feature: Running the agent services
     And its service's journal holds exactly the app's last screen
     And the app's tmux is gone
 
-  Scenario: Stopping an agent service ends its tmux
+  Scenario: Stopping the agent services ends OpenCode's tmux
     Given a workspace of its own handed over to its agent services
     When the agent services are stopped
-    Then no agent service's tmux is left
+    Then OpenCode's tmux is gone

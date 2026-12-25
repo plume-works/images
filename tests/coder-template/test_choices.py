@@ -46,7 +46,7 @@ def only_onboarding(workspace):
     claude = workspace.json('.claude.json')
     assert claude['hasCompletedOnboarding'] is True
     assert claude.get('remoteDialogSeen') is not True
-    assert claude.get('projects', {}).get('/home/dev/repo', {}).get('hasTrustDialogAccepted') is not True
+    assert claude.get('projects', {}).get(workspace.repo, {}).get('hasTrustDialogAccepted') is not True
     assert 'enableAllProjectMcpServers' not in workspace.json('.claude/settings.json')
 
 
@@ -71,7 +71,7 @@ def install_fails(workspace):
 
 @then("the repository's other plugin is installed")
 def other_plugin(workspace):
-    assert 'wanted@test-market' in workspace.installed_plugins()
+    assert workspace.plugin in workspace.installed_plugins()
 
 
 @then("Claude's other setup steps have run")
