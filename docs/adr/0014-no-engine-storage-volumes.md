@@ -16,7 +16,7 @@ OverlayFS mounts, and the host went down.
 
 - Under sysbox, a restart, rebuild or template update loses the inner engine's images, containers, volumes and
   build cache; they are pulled or built again. Data that must survive belongs in home.
-- Privileged consumers (CI jobs, the smoke tests, the devcontainer privileged snippet) carry volume flags.
+- Privileged consumers (CI jobs, the image tests, the devcontainer privileged snippet) carry volume flags.
 
 ## Considered options
 

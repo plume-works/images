@@ -35,20 +35,23 @@ snippet), so the image gets continuous real use and its engine builds and tests 
 It takes no outside contributions: pull requests come from collaborators' branches of this repository, and forks
 are not supported ([ADR 0020](docs/adr/0020-pull-requests-from-collaborators-only.md)).
 
-Each image lives in `images/<name>/` with its `Dockerfile` and `smoke.sh`; `images/docker-bake.hcl` lists them, and
+Each image lives in `images/<name>/`, with its image tests in `tests/<name>/`; `images/docker-bake.hcl` lists them, and
 `.github/workflows/images.yml` builds, tests and publishes them all.
 
 ### Building and testing
 
 ```sh
 (cd images && docker buildx bake)
-images/core/smoke.sh ghcr.io/plume-works/core:ci
-images/core-systemd/smoke.sh ghcr.io/plume-works/core-systemd:ci
-images/coder-template/smoke.sh ghcr.io/plume-works/coder-template:ci
-images/devcontainer-base/smoke.sh ghcr.io/plume-works/devcontainer-base:ci
+uv run pytest tests/core -n 2
+uv run pytest tests/core-systemd -n 2
+uv run pytest tests/coder-template -n 2
+uv run pytest tests/devcontainer-base -n 2
 ```
 
-The devcontainer base image's smoke test brings the image up from the privileged-mode snippet in
+The image tests run against the local `:ci` images, on two workers (`-n 2`) as in CI. Each image's promises are the
+`.feature` files beside its tests ([ADR 0027](docs/adr/0027-image-tests-are-gherkin-features.md)).
+
+The devcontainer base image's tests bring the image up from the privileged-mode snippet in
 [docs/usage/devcontainer-base.md](docs/usage/devcontainer-base.md), so that snippet is tested documentation.
 
 **The Coder template needs a manual check** before merging a change to it or its image, because CI has neither
@@ -98,7 +101,7 @@ Everything is pinned, and a pin changes only through a pull request that passes 
 publish as any other, opened by [Renovate](https://docs.renovatebot.com/) ([`renovate.json`](renovate.json)).
 Apt packages come from a dated snapshot of the Ubuntu archive ([ADR 0022](docs/adr/0022-all-inputs-are-pinned.md)).
 
-To pin a new tool in a Dockerfile, put an `ARG <NAME>_VERSION` (a plain `<NAME>_VERSION=` in a `smoke.sh`)
+To pin a new tool in a Dockerfile, put an `ARG <NAME>_VERSION` (a `<NAME>_VERSION = '…'` in an image test)
 directly below a `# renovate:` comment, with no `v` prefix on the value:
 
 ```dockerfile

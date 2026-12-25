@@ -20,8 +20,9 @@ env:
   PUBLISH: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
 
 jobs:
-  # Only a change to an image builds and publishes; Renovate's pin bumps of our own images (.devcontainer.json,
-  # templates/coder/) would otherwise loop. A manual run always builds.
+  # Only a change to an image, or to what its tests are made of (the packages share a lock file with the linters),
+  # builds and publishes; Renovate's pin bumps of our own images (.devcontainer.json, templates/coder/) would otherwise
+  # loop. A manual run always builds.
   paths-filter:
     name: Need to run?
     runs-on: ubuntu-26.04
@@ -39,6 +40,10 @@ jobs:
           force: ${{ github.event_name == 'workflow_dispatch' }}
           filters: |
             - 'images/**'
+            - 'tests/**'
+            - 'docs/usage/devcontainer-base.md'
+            - 'pyproject.toml'
+            - 'uv.lock'
             - '.github/scripts/images.sh'
             - '.github/scripts/publish.py'
             - '.github/workflows/images.yml'
@@ -83,12 +88,15 @@ jobs:
         working-directory: images
         run: docker buildx bake --metadata-file "$RUNNER_TEMP/meta.json"
 
-      - name: Smoke-test every image, parent first
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Stops after the first image that fails: later ones go untested, even those not built on it.
+      - name: Test every image, parent first
         run: |
           images=$(.github/scripts/images.sh)
           for name in $images; do
-            echo "::group::smoke $name"
-            "images/$name/smoke.sh" "$REGISTRY/$name:ci"
+            echo "::group::test $name"
+            uv run --locked --only-group test pytest "tests/$name" -n 2
             echo "::endgroup::"
           done
 

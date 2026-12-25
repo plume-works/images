@@ -1,11 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Release wait: docs/adr/0019-renovate-release-wait.md. No hourly limit, so a pin bump never waits behind others.",
+  "description": "Release wait: docs/adr/0019-renovate-release-wait.md. No hourly limit, so a pin bump never waits behind others. The ignored preset would hide the pins under tests/",
   "extends": [
     "config:recommended",
     "docker:pinDigests",
     "helpers:pinGitHubActionDigestsToSemver"
   ],
+  "ignorePresets": [":ignoreModulesAndTests"],
   "automerge": true,
   "prHourlyLimit": 0,
   "minimumReleaseAge": "3 days",
@@ -37,10 +38,10 @@
     },
     {
       "customType": "regex",
-      "description": "<NAME>_VERSION pins below a `# renovate:` comment in Dockerfiles and smoke scripts",
-      "managerFilePatterns": ["/(^|/)Dockerfile$/", "/(^|/)smoke\\.sh$/"],
+      "description": "<NAME>_VERSION pins below a `# renovate:` comment in Dockerfiles and image tests",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/", "/^tests/.+\\.py$/"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[a-z.-]+?) depName=(?<depName>[^\\s]+?)(?: packageName=(?<packageName>[^\\s]+?))?(?: versioning=(?<versioning>[^\\s]+?))?(?: extractVersion=(?<extractVersion>[^\\s]+?))?\\s+(?:ARG )?[A-Z0-9_]+?_VERSION=(?<currentValue>[^\\s]+)"
+        "# renovate: datasource=(?<datasource>[a-z.-]+?) depName=(?<depName>[^\\s]+?)(?: packageName=(?<packageName>[^\\s]+?))?(?: versioning=(?<versioning>[^\\s]+?))?(?: extractVersion=(?<extractVersion>[^\\s]+?))?\\s+(?:ARG )?[A-Z0-9_]+?_VERSION(?: = '|=)(?<currentValue>[^\\s']+)"
       ],
       "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver-coerced{{/if}}",
       "extractVersionTemplate": "{{#if extractVersion}}{{{extractVersion}}}{{else}}^v?(?<version>.+)${{/if}}"

@@ -24,5 +24,5 @@ ever misses, the prompt is used as before: it fails open.
 
 - Everything in that prompt goes, including the parts that are true; nothing else replaces it.
 - When #100759 is fixed, the scrubber, its unit and this ADR are removed. A Claude Code bump that moves the file or
-  drops the hash check is caught only by hand, with a signed-in workspace: the smoke test proves the scrubber, not
+  drops the hash check is caught only by hand, with a signed-in workspace: the image test proves the scrubber, not
   what Claude Code does with an empty file.
