@@ -3,7 +3,7 @@ from support import SHELLS, matches
 
 scenarios('agents.feature')
 
-# No network is needed: gh hands back the token it finds. Without a token git must fail, not hang on a prompt.
+# No network is needed: gh hands back the token it finds.
 FILL = r'printf "protocol=https\nhost=github.com\n\n" | GIT_TERMINAL_PROMPT=0 timeout 20 git credential fill'
 
 

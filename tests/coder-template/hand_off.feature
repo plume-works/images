@@ -23,6 +23,7 @@ Feature: Handing a workspace over to its agent services
   Scenario: Claude's files may live in a dotfiles checkout
     Given a workspace handed over to its agent services
     And its template chose to pre-approve remote control and to trust the workspace
+    And its repository enables one plugin and leaves another off
     And its template chose to install the repository's plugins
     And the user's Claude files were links into a dotfiles checkout, which had no Claude settings yet
     Then the user's Claude files are still those links
