@@ -102,11 +102,6 @@ def server_back(workspace, killed):
     )
 
 
-@given('nobody has signed in to Claude')
-def signed_out(workspace):
-    assert '"loggedIn": false' in workspace.dev.says('claude', 'auth', 'status')
-
-
 @when(parsers.parse('remote control has been restarted {times:d} times'))
 def remote_control_retried(workspace, times):
     eventually(

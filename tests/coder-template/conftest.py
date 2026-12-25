@@ -270,6 +270,11 @@ def repository_tools(workspace, version):
     assert workspace.files['origin/mise.toml'] == mise_toml(version)
 
 
+@given('nobody has signed in to Claude')
+def signed_out(workspace):
+    assert '"loggedIn": false' in workspace.dev.says('claude', 'auth', 'status')
+
+
 @then('the agent services are started')
 @then('the agent services are still started')
 def target_active(workspace):
