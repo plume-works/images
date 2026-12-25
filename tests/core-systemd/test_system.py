@@ -66,21 +66,21 @@ def no_login(system):
     assert [s for s in sessions if s.split()[5:6] != ['manager']] == []
 
 
-@then("dev's systemd user manager is running")
-def user_manager(system):
-    assert system.ok('systemctl', 'is-active', '--quiet', 'user@1000.service')
-    assert system.dev.out('systemctl', '--user', 'is-system-running', check=False) == 'running'
+@then(parsers.parse("{user}'s systemd user manager is running"))
+def user_manager(system, user):
+    assert system.ok('systemctl', 'is-active', '--quiet', f'user@{system.out("id", "-u", user)}.service')
+    assert system.as_user(user).out('systemctl', '--user', 'is-system-running', check=False) == 'running'
 
 
-@then("dev's user services look for tools among mise's first")
-def user_path(system):
-    environment = system.dev.out('systemctl', '--user', 'show-environment').splitlines()
+@then(parsers.parse("{user}'s user services look for tools among mise's first"))
+def user_path(system, user):
+    environment = system.as_user(user).out('systemctl', '--user', 'show-environment').splitlines()
     assert any(line.startswith(f'PATH={SHIMS}:') for line in environment), environment
 
 
-@then('dev can start an SSH agent and query it')
-def ssh_agent(system):
-    said = system.dev.says(
+@then(parsers.parse('{user} can start an SSH agent and query it'))
+def ssh_agent(system, user):
+    said = system.as_user(user).says(
         'sh',
         '-c',
         'ssh -V && eval "$(ssh-agent -a /tmp/image-test.sock)" >/dev/null && ssh-add -l; ssh-agent -k >/dev/null',

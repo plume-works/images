@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 
 # In privileged mode (hosted runners have no sysbox) the inner engine's storage needs volumes: anonymous ones, which
 # a stopped container keeps when it starts again.
@@ -43,10 +44,14 @@ class Container:
     # Commands whose output explains a failure better than the system's own state does.
     diagnostics: tuple[tuple[str, ...], ...] = field(default=(), compare=False)
 
-    @property
+    def as_user(self, name: str) -> Container:
+        """The same container, with commands run as a user, able to reach the user's systemd user manager."""
+        uid = self.out('id', '-u', name)
+        return replace(self, exec_args=('-u', name, '-e', f'XDG_RUNTIME_DIR=/run/user/{uid}'))
+
+    @cached_property
     def dev(self) -> Container:
-        """The same container, with commands run as dev, able to reach dev's systemd user manager."""
-        return replace(self, exec_args=('-u', 'dev', '-e', 'XDG_RUNTIME_DIR=/run/user/1000'))
+        return self.as_user('dev')
 
     def run(self, *cmd: str, check: bool = True, **kwargs) -> subprocess.CompletedProcess:
         interactive = ('-i',) if 'input' in kwargs else ()
@@ -148,6 +153,10 @@ def eventually(seconds: float, condition: Callable[[], object], what: str) -> No
     while not condition():
         assert time.monotonic() < end, f'not within {seconds} seconds: {what}'
         time.sleep(0.1)
+
+
+def home(system: Container, user: str) -> str:
+    return system.out('getent', 'passwd', user).split(':')[5]
 
 
 def mise_toml(jq: str) -> str:

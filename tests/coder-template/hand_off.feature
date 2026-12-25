@@ -10,7 +10,7 @@ Feature: Handing a workspace over to its agent services
   Scenario: Services use the repository's tools
     Given a workspace handed over to its agent services
     And its repository asks for jq 1.7.1 in its mise.toml
-    Then a service of dev's in the repository gets jq 1.7.1
+    Then a service of the workspace user's in the repository gets jq 1.7.1
 
   Scenario: Claude pre-approval grants everything the template chose
     Given a workspace handed over to its agent services

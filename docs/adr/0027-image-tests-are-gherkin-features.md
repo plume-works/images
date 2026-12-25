@@ -25,6 +25,5 @@ tests then reports every broken promise of that image, not only the first.
 ## Consequences
 
 - Running the image tests takes development packages, which the images themselves never carry.
-- Images are tested parent first, and CI skips every image after the first that fails, even one not built on it.
 - Testing an image takes longer than the shell scripts did, since each changing scenario starts a system of its own.
 - Tests of the repository's own scripts are not promises to anyone, and stay plain pytest.

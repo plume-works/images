@@ -31,5 +31,5 @@ Feature: Repository tools from mise.toml
 
   Scenario: Root's tools stay out of dev's home
     Given dev and root have each installed jq 1.7.1 from a checkout's mise.toml, with no terminal to answer questions
-    Then root's jq 1.7.1 is in root's own home
-    And nothing in dev's home belongs to root
+    Then the jq 1.7.1 of root is in the home of root
+    And nothing in the home of dev belongs to root

@@ -23,7 +23,7 @@ Feature: What the core image holds
   Scenario Outline: Every tool answers, for every user
     Given a container of the core image
     Then <tool> reports its version to root and to dev
-    And <tool> is installed outside the homes
+    And <tool> is outside the homes for root and for dev
 
     Examples:
       | tool     |

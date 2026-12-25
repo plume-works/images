@@ -32,7 +32,7 @@ def repository_tools(workspace, version):
     assert workspace.files['repo/mise.toml'] == mise_toml(version)
 
 
-@then(parsers.parse("a service of dev's in the repository gets jq {version}"))
+@then(parsers.parse("a service of the workspace user's in the repository gets jq {version}"))
 def service_tools(workspace, version):
     # Through sh, so the unit's own PATH finds jq: systemd-run resolves a bare name with the caller's PATH.
     run = ('systemd-run', '--user', '--wait', '--pipe', '--quiet', '-p', f'WorkingDirectory={workspace.repo}')
