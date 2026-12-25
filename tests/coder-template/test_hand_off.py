@@ -94,12 +94,6 @@ def defaults_written(workspace):
     assert settings == json.loads(defaults)
 
 
-@given('its repository enables one plugin and leaves another off')
-def repository_plugins(workspace):
-    settings = json.loads(workspace.files['repo/.claude/settings.json'])
-    assert settings['enabledPlugins'] == {workspace.plugin: True, 'off@test-market': False}
-
-
 @then('the plugin the repository enables is installed, and the one it leaves off is not')
 def plugin_installed(workspace):
     installed = workspace.installed_plugins()

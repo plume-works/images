@@ -142,6 +142,12 @@ class Workspace:
     def opencode_answers(self) -> bool:
         return self.dev.ok('curl', '-fsS', '-u', f'opencode:{PASSWORD}', 'http://127.0.0.1:4096/api/info')
 
+    def stop_services(self) -> None:
+        self.dev.run('systemctl', '--user', 'stop', 'agent-services.target')
+        # That waits for the target alone, not for the services that stop with it.
+        jobs = ('systemctl', '--user', 'list-jobs', '--no-legend')
+        eventually(60, lambda: not self.dev.out(*jobs), 'the agent services have stopped')
+
     def has_tmux(self, socket: str) -> bool:
         return self.dev.ok('tmux', '-L', socket, 'list-sessions')
 
@@ -156,7 +162,6 @@ def handed_over(
     tools: bool = False,
     dotfiles: bool = False,
 ) -> Iterator[Workspace]:
-    """A workspace whose Coder agent has handed its environment over to the agent services."""
     agent_init = AGENT_INIT.format(
         repo=REPO,
         variable=VARIABLE,
@@ -231,3 +236,9 @@ def pre_approval_on(workspace):
 @given("its template chose to install the repository's plugins")
 def plugins_on(workspace):
     assert workspace.environment()['CLAUDE_INSTALL_REPO_PLUGINS'] == 'true'
+
+
+@given('its repository enables one plugin and leaves another off')
+def repository_plugins(workspace):
+    settings = json.loads(workspace.files['repo/.claude/settings.json'])
+    assert settings['enabledPlugins'] == {workspace.plugin: True, 'off@test-market': False}

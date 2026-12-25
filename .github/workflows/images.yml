@@ -20,9 +20,9 @@ env:
   PUBLISH: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
 
 jobs:
-  # Only a change to an image, or to its tests or their packages (which share a lock file with the linters), builds and
-  # publishes; Renovate's pin bumps of our own images (.devcontainer.json,
-  # templates/coder/) would otherwise loop. A manual run always builds.
+  # Only a change to an image, or to what its tests are made of (the packages share a lock file with the linters),
+  # builds and publishes; Renovate's pin bumps of our own images (.devcontainer.json, templates/coder/) would otherwise
+  # loop. A manual run always builds.
   paths-filter:
     name: Need to run?
     runs-on: ubuntu-26.04
@@ -41,6 +41,7 @@ jobs:
           filters: |
             - 'images/**'
             - 'tests/**'
+            - 'docs/usage/devcontainer-base.md'
             - 'pyproject.toml'
             - 'uv.lock'
             - '.github/scripts/images.sh'

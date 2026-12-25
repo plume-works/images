@@ -29,5 +29,8 @@ def agent_waits(system):
 
 @then('no agent service is running')
 def nothing_started(system):
-    for unit in ('agent-services.target', 'opencode.service', 'claude-remote-control.service'):
+    target = 'agent-services.target'
+    wanted = system.dev.out('systemctl', '--user', 'show', '-p', 'Wants', '--value', target).split()
+    assert wanted, f'{target} starts nothing'
+    for unit in (target, *wanted):
         assert not system.dev.ok('systemctl', '--user', 'is-active', '--quiet', unit), f'{unit} is active'

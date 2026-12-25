@@ -181,7 +181,7 @@ def tmux_gone(workspace):
 @when('the agent services are stopped')
 def stop_services(workspace):
     eventually(60, lambda: workspace.has_tmux('opencode'), "OpenCode's tmux is up")
-    workspace.dev.run('systemctl', '--user', 'stop', 'agent-services.target')
+    workspace.stop_services()
 
 
 @then("OpenCode's tmux is gone")

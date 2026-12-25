@@ -3,6 +3,7 @@ Feature: The Coder template's choices for Claude Code
 
   Scenario: Everything optional is switched off
     Given a workspace whose template switched off Claude pre-approval and the repository's plugins
+    And its repository enables one plugin and leaves another off
     Then only Claude's onboarding is granted
     And no plugin is installed
     And the user's Claude settings are exactly the Claude default settings
