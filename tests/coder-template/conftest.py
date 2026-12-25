@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from pytest_bdd import given
+from pytest_bdd import given, then
 from support import SYSTEM, Container, container, eventually, image, mise_toml, sh
 
 REPO = '/home/dev/repo'
@@ -87,7 +87,7 @@ def upload(target: Container, directory: str, files: dict[str, str], uid: int, m
             info = tarfile.TarInfo(name)
             info.type, info.linkname = tarfile.SYMTYPE, to
             add(info)
-    sh('docker', 'cp', '-a', '-', f'{target.name}:{directory}', input=buffer.getvalue().decode('latin-1'))
+    sh('docker', 'cp', '-a', '-', f'{target.name}:{directory}', input=buffer.getvalue().decode('ascii'))
 
 
 @dataclass(frozen=True)
@@ -242,3 +242,9 @@ def plugins_on(workspace):
 def repository_plugins(workspace):
     settings = json.loads(workspace.files['repo/.claude/settings.json'])
     assert settings['enabledPlugins'] == {workspace.plugin: True, 'off@test-market': False}
+
+
+@then('the agent services are started')
+@then('the agent services are still started')
+def target_active(workspace):
+    assert workspace.user_active('agent-services.target')

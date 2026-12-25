@@ -12,7 +12,7 @@ Feature: Git and the coding agents in the core image
       | dev  | GH_TOKEN     |
       | dev  | GITHUB_TOKEN |
 
-  Scenario Outline: Git without a token fails rather than asking for one
+  Scenario Outline: Git without a token gets no credential
     Given a container of the core image
     Then git, run by <user> without a token, obtains no GitHub credential and does not hang
 

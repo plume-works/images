@@ -90,7 +90,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      # Stops after the first image that fails, skipping every later one: those built on it would fail for the same reason.
+      # Stops after the first image that fails: later ones go untested, even those not built on it.
       - name: Test every image, parent first
         run: |
           images=$(.github/scripts/images.sh)

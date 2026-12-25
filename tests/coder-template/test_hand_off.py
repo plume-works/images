@@ -22,11 +22,6 @@ def agent_path(agent_saw):
     assert agent_saw[2].startswith(f'{SHIMS}:')
 
 
-@then('the agent services are started')
-def target_active(workspace):
-    assert workspace.user_active('agent-services.target')
-
-
 @given(parsers.parse('its repository asks for jq {version} in its mise.toml'))
 def repository_tools(workspace, version):
     assert workspace.files['repo/mise.toml'] == mise_toml(version)

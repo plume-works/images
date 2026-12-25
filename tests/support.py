@@ -89,14 +89,18 @@ live: dict[str, Container] = {}
 
 
 def diagnose(system: Container) -> str:
-    if not system.ok('true'):
-        return 'not running'
     commands = (
         ('systemctl', '--failed', '--no-pager'),
         *system.diagnostics,
         ('journalctl', '-b', '--no-pager', '-n', '50'),
     )
-    return '\n'.join(f'$ {" ".join(command)}\n{system.says(*command)}' for command in commands)
+    try:
+        if not system.ok('true'):
+            return 'not running'
+        return '\n'.join(f'$ {" ".join(command)}\n{system.says(*command)}' for command in commands)
+    except subprocess.TimeoutExpired as e:
+        # Raised further, it would replace the failure being reported.
+        return str(e)
 
 
 @contextmanager

@@ -41,8 +41,8 @@ def secret_reached(workspace, server, name):
 
 
 @then("OpenCode's API answers with that password")
-def api_answers(server):
-    assert server
+def api_answers(workspace):
+    assert workspace.opencode_answers()
 
 
 @then("OpenCode's API refuses a request without it")
@@ -100,11 +100,6 @@ def server_back(workspace, killed):
         lambda: workspace.opencode_pid() not in (None, killed) and workspace.opencode_answers(),
         "OpenCode's server is restarted in a new pane",
     )
-
-
-@then('the agent services are still started')
-def target_active(workspace):
-    assert workspace.user_active('agent-services.target')
 
 
 @given('nobody has signed in to Claude')
