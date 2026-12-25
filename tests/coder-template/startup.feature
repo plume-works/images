@@ -9,8 +9,10 @@ Feature: A startup that goes wrong
   Scenario: The agent services pick up a repository cloned later
     Given a workspace whose template asks for the branch no-such-branch, which its repository lacks
     And its repository is not cloned
+    And remote control has not got as far as asking for a sign-in
     When the user clones it from a terminal
     Then OpenCode's server answers
+    And remote control asks for a sign-in
 
   Scenario: The repository's tools cannot be installed
     Given a workspace whose repository asks for jq no-such-version, which does not exist

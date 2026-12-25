@@ -153,6 +153,10 @@ class Workspace:
     def opencode_answers(self) -> bool:
         return self.dev.ok('curl', '-fsS', '-u', f'opencode:{PASSWORD}', 'http://127.0.0.1:4096/api/info')
 
+    def remote_control_asked_for_sign_in(self) -> bool:
+        # Its error reaches the journal only as its pane's last screen, which run-in-tmux reads from its tmux.
+        return 'You must be logged in to use Remote Control' in self.journal('claude-remote-control.service')
+
     def stop_services(self) -> None:
         self.dev.run('systemctl', '--user', 'stop', 'agent-services.target')
         # That waits for the target alone, not for the services that stop with it.

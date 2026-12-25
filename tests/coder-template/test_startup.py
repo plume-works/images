@@ -40,3 +40,13 @@ def clone(workspace):
 @then("OpenCode's server answers")
 def opencode_up(workspace):
     eventually(60, workspace.opencode_answers, "OpenCode's server answers")
+
+
+@given('remote control has not got as far as asking for a sign-in')
+def not_asked(workspace):
+    assert not workspace.remote_control_asked_for_sign_in()
+
+
+@then('remote control asks for a sign-in')
+def asks_for_sign_in(workspace):
+    eventually(60, workspace.remote_control_asked_for_sign_in, 'remote control asks for a sign-in')

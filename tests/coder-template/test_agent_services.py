@@ -9,7 +9,6 @@ scenarios('agent_services.feature')
 API = 'http://127.0.0.1:4096/api/info'
 REMOTE_CONTROL = 'claude-remote-control.service'
 TOKEN_REFUSED = 'full-scope login token'
-SIGNED_OUT = 'You must be logged in to use Remote Control'
 SESSION = '/home/dev/.claude/bridge-spawn/image-test-session'
 
 
@@ -117,8 +116,7 @@ def remote_control_retried(workspace, times):
 
 @then('the journal shows it asking for a sign-in')
 def asks_for_sign_in(workspace):
-    # Its error reaches the journal only as its pane's last screen, which run-in-tmux reads from its tmux.
-    assert SIGNED_OUT in workspace.journal(REMOTE_CONTROL)
+    assert workspace.remote_control_asked_for_sign_in()
 
 
 @then('it has not given up')
