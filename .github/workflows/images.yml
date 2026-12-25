@@ -41,7 +41,7 @@ jobs:
           filters: |
             - 'images/**'
             - 'tests/**'
-            - 'templates/coder/startup.sh'
+            - 'templates/coder/startup.py'
             - 'docs/usage/devcontainer-base.md'
             - 'pyproject.toml'
             - 'uv.lock'

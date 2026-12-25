@@ -119,7 +119,7 @@ resource "coder_agent" "main" {
 
   # A file of its own, so that the image tests run it too.
   startup_script_behavior = "blocking"
-  startup_script          = file("${path.module}/startup.sh")
+  startup_script          = file("${path.module}/startup.py")
 
   display_apps {
     vscode                 = true
