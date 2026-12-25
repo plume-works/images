@@ -20,6 +20,17 @@ def missing_tool(hand_over, version):
     return hand_over(tools=version)
 
 
+@given('a workspace whose Coder agent has a variable systemd does not accept', target_fixture='workspace')
+def unacceptable_variable(hand_over):
+    # How Python spells the byte 0xff; systemd takes only UTF-8.
+    return hand_over(secrets={'IMAGE_TEST_BAD': '\udcff'})
+
+
+@then('the agent services are not started')
+def target_inactive(workspace):
+    assert not workspace.user_active('agent-services.target')
+
+
 @then(parsers.parse('the startup script failed, saying "{reason}"'))
 def startup_failed(workspace, reason):
     status, log = workspace.startup()

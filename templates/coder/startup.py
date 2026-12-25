@@ -6,7 +6,6 @@
 import os
 import subprocess
 import sys
-from pathlib import Path
 
 
 def succeeds(*command: str, cwd: str | None = None) -> bool:
@@ -39,11 +38,8 @@ def prepare_repository() -> bool:
 
 def hand_off() -> bool:
     # The whole environment, not a named list, so that a new Coder secret never needs a template change (ADR 0002).
-    # As the agent passed it: Python adds an LC_CTYPE to os.environ where no locale is set.
-    passed = Path('/proc/self/environ').read_text(errors='replace').split('\0')
-    names = [variable.partition('=')[0] for variable in passed]
     # systemctl refuses them all if one name is not a valid variable name.
-    names = [name for name in names if name.isascii() and name.isidentifier()]
+    names = [name for name in os.environ if name.isascii() and name.isidentifier()]
     if not succeeds('systemctl', '--user', 'import-environment', *names):
         error("could not hand the environment to dev's systemd; not starting the agent services without it.")
         return False

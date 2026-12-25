@@ -17,27 +17,16 @@ VARIABLE = 'image-test-imported'
 PASSWORD = 'image-test-password'
 OAUTH_TOKEN = 'not-a-token'
 
+# Where the startup script is started. Python's own subprocess module must win over the one here.
+START_DIR = '/home/dev/start-dir'
+SHADOW_MARK = '/home/dev/shadow-ran'
+SHADOW = f"open('{SHADOW_MARK}', 'w').close()\n"
+
 STARTUP = Path(__file__).parents[2] / 'templates/coder/startup.py'
 
-# A stand-in for coder_agent.init_script. It records what the agent would see, makes the repository to clone, then runs
-# the template's startup script as Coder does: the shebang's words, then -c and the script's text.
-# The other variables stand for Coder user secrets and the template's agent variables. CLAUDE_CODE_OAUTH_TOKEN is a
-# secret a user may well define for terminal use, and it would stop remote control.
-AGENT_INIT = """#!/usr/bin/env sh
-set -eu
-{{ id -un; cat "$CODER_AGENT_TOKEN_FILE"; echo "$PATH"; }} >/home/dev/agent-saw
-git init -q {origin}
-git -C {origin} add -A
-git -C {origin} -c user.name=image-test -c user.email=image-test@example.com commit -q --allow-empty -m init
-export REPO_URL={origin} REPO_BRANCH={branch} REPO_DIR={repo}
-export IMAGE_TEST_VAR={variable} OPENCODE_PASSWORD={password} CLAUDE_CODE_OAUTH_TOKEN={oauth_token}
-export CLAUDE_PREAPPROVE_REMOTE_CONTROL={approve} CLAUDE_PREAPPROVE_TRUST_WORKSPACE={approve}
-export CLAUDE_INSTALL_REPO_PLUGINS={plugins}
-status=0 script=/etc/coder/startup.py
-$(sed -n '1s/^#!//p' $script) -c "$(cat $script)" >/home/dev/startup-log 2>&1 </dev/null || status=$?
-echo "$status" >/home/dev/startup-status
-exec sleep infinity
-"""
+AGENT_INIT = Path(__file__).with_name('agent_init.py')
+# coder-agent.service runs what Coder uploads with sh.
+AGENT_INIT_SH = 'exec /usr/bin/python3 /etc/coder/agent-init.py\n'
 
 # The repository enables one plugin, and leaves one off, from a marketplace it declares and holds itself, so no
 # network is needed. Its path, with no ./ and with a space, must still be read as the repository's directory.
@@ -106,6 +95,8 @@ class Workspace:
     repo: str = REPO
     token: str = TOKEN
     plugin: str = PLUGIN
+    start_dir: str = START_DIR
+    shadow_mark: str = SHADOW_MARK
     plugin_manifest: str = f'{REPO}/{PLUGIN_MANIFEST}'
 
     @property
@@ -177,23 +168,28 @@ def handed_over(
     tools: str | None = None,
     branch: str = '',
     dotfiles: bool = False,
+    secrets: dict[str, str] | None = None,
 ) -> Iterator[Workspace]:
-    agent_init = AGENT_INIT.format(
-        origin=ORIGIN,
-        branch=branch,
-        repo=REPO,
-        oauth_token=OAUTH_TOKEN,
-        variable=VARIABLE,
-        password=PASSWORD,
-        approve=str(approve).lower(),
-        plugins=str(plugins).lower(),
-    )
+    # What stands for the template's agent variables and for Coder user secrets. CLAUDE_CODE_OAUTH_TOKEN is a secret a
+    # user may well define for terminal use, and it would stop remote control.
+    environment = {
+        'REPO_URL': ORIGIN,
+        'REPO_BRANCH': branch,
+        'REPO_DIR': REPO,
+        'CLAUDE_PREAPPROVE_REMOTE_CONTROL': str(approve).lower(),
+        'CLAUDE_PREAPPROVE_TRUST_WORKSPACE': str(approve).lower(),
+        'CLAUDE_INSTALL_REPO_PLUGINS': str(plugins).lower(),
+        'IMAGE_TEST_VAR': VARIABLE,
+        'OPENCODE_PASSWORD': PASSWORD,
+        'CLAUDE_CODE_OAUTH_TOKEN': OAUTH_TOKEN,
+    } | (secrets or {})
     repo = (
         REPO_FILES
         | {'.claude/settings.json': json.dumps(settings)}
         | ({'mise.toml': mise_toml(tools)} if tools else {})
     )
     home = {f'origin/{name}': content for name, content in repo.items()}
+    home['start-dir/subprocess.py'] = SHADOW
     links = {}
     if dotfiles:
         # Claude's files link into a dotfiles checkout, and must stay links. The checkout tracks no settings.json, so
@@ -202,9 +198,13 @@ def handed_over(
         links = {'.claude.json': 'dotfiles/claude.json', '.claude/settings.json': '../dotfiles/settings.json'}
     with container(ref, *SYSTEM, diagnostics=DIAGNOSTICS) as system:
         upload(system, '/home/dev', home, uid=1000, mode=0o644, links=links)
-        upload(
-            system, '/etc/coder', {'agent-init.sh': agent_init, 'startup.py': STARTUP.read_text()}, uid=0, mode=0o755
-        )
+        coder = {
+            'agent-init.sh': AGENT_INIT_SH,
+            'agent-init.py': AGENT_INIT.read_text(),
+            'agent-init.json': json.dumps({'environment': environment, 'start_dir': START_DIR}),
+            'startup.py': STARTUP.read_text(),
+        }
+        upload(system, '/etc/coder', coder, uid=0, mode=0o755)
         upload(system, '/etc/coder', {'agent-token': f'{TOKEN}\n'}, uid=1000, mode=0o600)
         system.start()
         system.wait_until_booted()

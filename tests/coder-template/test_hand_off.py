@@ -9,17 +9,32 @@ scenarios('hand_off.feature')
 
 @pytest.fixture
 def agent_saw(workspace):
-    return workspace.dev.out('cat', '/home/dev/agent-saw').splitlines()
+    return workspace.json('agent-saw')
 
 
 @then(parsers.parse('the Coder agent ran as {user}, with the token its template uploaded'))
 def agent_identity(workspace, agent_saw, user):
-    assert agent_saw[:2] == [user, workspace.token]
+    assert (agent_saw['user'], agent_saw['token']) == (user, workspace.token)
 
 
 @then("the Coder agent looks for tools among mise's first")
 def agent_path(agent_saw):
-    assert agent_saw[2].startswith(f'{SHIMS}:')
+    assert agent_saw['path'].startswith(f'{SHIMS}:')
+
+
+@given(
+    parsers.parse(
+        'its startup script started in a directory with a file named like the Python module {module}, '
+        'which leaves a mark'
+    )
+)
+def shadowing_file(workspace, module):
+    assert workspace.shadow_mark in workspace.dev.out('cat', f'{workspace.start_dir}/{module}.py')
+
+
+@then('that file left no mark')
+def file_not_run(workspace):
+    assert not workspace.dev.ok('test', '-e', workspace.shadow_mark)
 
 
 @then(parsers.parse("a service of the workspace user's in the repository gets jq {version}"))

@@ -8,6 +8,12 @@ Feature: Handing a workspace over to its agent services
     And the startup script succeeded
     And the agent services are started
 
+  Scenario: Files where the startup script starts are not run in place of Python's own modules
+    Given a workspace handed over to its agent services
+    And its startup script started in a directory with a file named like the Python module subprocess, which leaves a mark
+    Then that file left no mark
+    And the startup script succeeded
+
   Scenario: Services use the repository's tools
     Given a workspace handed over to its agent services
     And its repository asks for jq 1.7.1 in its mise.toml

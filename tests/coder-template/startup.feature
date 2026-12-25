@@ -1,5 +1,6 @@
 Feature: A startup that goes wrong
   A repository that cannot be prepared makes the startup script fail, but never keeps the agent services from starting.
+  They do not start without the Coder agent's environment.
 
   Scenario: The repository cannot be cloned
     Given a workspace whose template asks for the branch no-such-branch, which its repository lacks
@@ -21,3 +22,8 @@ Feature: A startup that goes wrong
     Then the startup script failed, saying "could not install the tools /home/dev/repo's mise.toml lists"
     And the agent services are started
     And OpenCode's server answers
+
+  Scenario: The environment cannot be handed over
+    Given a workspace whose Coder agent has a variable systemd does not accept
+    Then the startup script failed, saying "could not hand the environment to dev's systemd"
+    And the agent services are not started
