@@ -22,7 +22,7 @@ Feature: Starting a Docker engine in a CI job
     Then the engine answers
 
   Scenario Outline: A second start-docker leaves the engine alone
-    Given an engine started with start-docker
+    Given an engine of its own started with start-docker
     When <user> runs start-docker
     Then the same engine is still running
 

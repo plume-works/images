@@ -52,6 +52,7 @@ Feature: Running the agent services
     Given a workspace handed over to its agent services
     And nobody has signed in to Claude
     And its user defined the secret CLAUDE_CODE_OAUTH_TOKEN
+    And remote control refuses to start with that token
     When remote control has been restarted 2 times
     Then the journal shows it asking for a sign-in
     And the journal does not show it refusing the token
@@ -68,6 +69,12 @@ Feature: Running the agent services
     Then its service reports exit status 3
     And its service's journal holds exactly the app's last screen
     And the app's tmux is gone
+
+  Scenario: Stopping the agent services ends remote control's tmux
+    Given a workspace of its own handed over to its agent services
+    And remote control stays up, as it does after a sign-in
+    When the agent services are stopped
+    Then remote control's tmux is gone
 
   Scenario: Stopping the agent services ends OpenCode's tmux
     Given a workspace of its own handed over to its agent services

@@ -1,4 +1,4 @@
-from pytest_bdd import given, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 from support import matches
 
 scenarios('choices.feature')
@@ -12,6 +12,33 @@ PLUGINS = 'claude-repo-plugins.service'
 )
 def choices_off(hand_over):
     return hand_over(approve=False, plugins=False)
+
+
+@given(
+    parsers.parse('a workspace whose template switched off trust, and whose repository asks for jq {version}'),
+    target_fixture='workspace',
+)
+def untrusted_tools(hand_over, version):
+    return hand_over(approve=False, plugins=False, tools=version)
+
+
+def has_jq(workspace, version) -> bool:
+    return workspace.dev.ok('mise', 'where', f'jq@{version}')
+
+
+@given(parsers.parse('jq {version} is not installed'))
+def jq_missing(workspace, version):
+    assert not has_jq(workspace, version)
+
+
+@when('the user runs mise install in the repository')
+def mise_install(workspace):
+    workspace.dev.run('env', '-C', workspace.repo, 'mise', 'install')
+
+
+@then(parsers.parse('jq {version} is installed'))
+def jq_installed(workspace, version):
+    assert has_jq(workspace, version)
 
 
 @given(

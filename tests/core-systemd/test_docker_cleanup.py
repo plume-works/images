@@ -6,6 +6,15 @@ from support import clean_up
 scenarios('docker_cleanup.feature')
 
 
+AGE_SETTINGS = {
+    'stopped container': 'PRUNE_STOPPED_CONTAINERS',
+    'anonymous volume': 'PRUNE_ANONYMOUS_VOLUMES',
+    'named volume': 'PRUNE_NAMED_VOLUMES',
+    'image': 'PRUNE_IMAGES',
+    'build cache': 'PRUNE_BUILD_CACHE',
+}
+
+
 def private_cache(system) -> list[str]:
     # Build cache that shares a layer with an image a container uses stays even under an unfiltered prune, so only
     # unshared cache counts.
@@ -56,6 +65,13 @@ def cleanup_as_shipped(system):
 def cleanup_with_age(system, seconds, age):
     time.sleep(seconds)
     return clean_up(system, age, check=False)
+
+
+@then("the Docker cleanup's ages are")
+def shipped_ages(system, datatable):
+    settings = system.out('systemctl', 'show', '-p', 'Environment', '--value', 'docker-prune.service').split()
+    ages = {AGE_SETTINGS[kind]: age for kind, age in datatable[1:]}
+    assert dict(setting.split('=', 1) for setting in settings) == ages
 
 
 @then('every unused thing is still there')

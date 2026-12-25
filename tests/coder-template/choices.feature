@@ -8,6 +8,13 @@ Feature: The Coder template's choices for Claude Code
     And no plugin is installed
     And the user's Claude settings are exactly the Claude default settings
 
+  Scenario: An untrusted repository's tools are left for the user to install
+    Given a workspace whose template switched off trust, and whose repository asks for jq 1.7.1
+    And the startup script succeeded
+    And jq 1.7.1 is not installed
+    When the user runs mise install in the repository
+    Then jq 1.7.1 is installed
+
   Scenario: Claude is set up again whenever the agent services start
     Given a workspace whose template switched off Claude pre-approval and the repository's plugins
     When the agent services are stopped, the user's Claude files deleted, and the agent services started again

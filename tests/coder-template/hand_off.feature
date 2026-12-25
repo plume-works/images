@@ -5,6 +5,7 @@ Feature: Handing a workspace over to its agent services
     Given a workspace handed over to its agent services
     Then the Coder agent ran as dev, with the token its template uploaded
     And the Coder agent looks for tools among mise's first
+    And the startup script succeeded
     And the agent services are started
 
   Scenario: Services use the repository's tools
