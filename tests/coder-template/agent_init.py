@@ -1,5 +1,4 @@
-# A stand-in for what coder_agent.init_script starts, run inside the workspace. It records what the agent would see,
-# makes the repository to clone, then runs the template's startup script as Coder does.
+# A stand-in for what coder_agent.init_script starts, run inside the workspace.
 import json
 import os
 import pwd
