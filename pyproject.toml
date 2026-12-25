@@ -23,9 +23,9 @@ test = [
 
 [tool.uv]
 package = false
-# The same wait as minimumReleaseAge in renovate.json, for every package in uv.lock. It also holds
-# security fixes: to take one sooner, add exclude-newer-package = { <name> = false }, and
-# remove it once the release is 3 days old. See ADR 0019.
+# Renovate's default wait (renovate.json), for every package in uv.lock; the longer x.y.0 wait does
+# not apply here. This also holds security fixes: to take one sooner, add exclude-newer-package =
+# { <name> = false }, and remove it once the release is 3 days old. See ADR 0019.
 exclude-newer = "3 days"
 
 [tool.ruff]
