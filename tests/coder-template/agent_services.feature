@@ -8,11 +8,13 @@ Feature: Running the agent services
   Scenario: A user's secrets reach OpenCode's server
     Given a workspace handed over to its agent services
     And its user defined the secret IMAGE_TEST_VAR
+    And OpenCode's server is up
     Then OpenCode's server has the secret IMAGE_TEST_VAR
 
   Scenario: OpenCode's password guards its API
     Given a workspace handed over to its agent services
     And its user defined the secret OPENCODE_PASSWORD
+    And OpenCode's server is up
     Then OpenCode's API answers with that password
     And OpenCode's API refuses a request without it
     And OpenCode's web page answers without it, for Coder's health check
