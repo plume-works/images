@@ -8,6 +8,7 @@ scenarios('agent_services.feature')
 
 API = 'http://127.0.0.1:4096/api/info'
 REMOTE_CONTROL = 'claude-remote-control.service'
+TOKEN_REFUSED = 'full-scope login token'
 SIGNED_OUT = 'You must be logged in to use Remote Control'
 SESSION = '/home/dev/.claude/bridge-spawn/image-test-session'
 
@@ -125,9 +126,17 @@ def not_given_up(workspace):
     assert not workspace.user_failed(REMOTE_CONTROL)
 
 
+@given('remote control refuses to start with that token')
+def token_refused(workspace):
+    # Should Claude Code word this differently one day, its absence from the journal would prove nothing.
+    token = f'CLAUDE_CODE_OAUTH_TOKEN={workspace.environment()["CLAUDE_CODE_OAUTH_TOKEN"]}'
+    said = workspace.dev.says('env', '-C', workspace.repo, token, 'timeout', '30', 'claude', 'remote-control')
+    assert TOKEN_REFUSED in said, said
+
+
 @then('the journal does not show it refusing the token')
 def token_kept_back(workspace):
-    assert 'full-scope login token' not in workspace.journal(REMOTE_CONTROL)
+    assert TOKEN_REFUSED not in workspace.journal(REMOTE_CONTROL)
 
 
 @given('the prompt scrubber is running')
@@ -182,6 +191,19 @@ def opencode_tmux_up(workspace):
     eventually(60, lambda: workspace.has_tmux('opencode'), "OpenCode's tmux is up")
 
 
+@given('remote control stays up, as it does after a sign-in')
+def remote_control_up(workspace):
+    # Without a sign-in Claude Code exits at once, and its tmux with it, so a stand-in for it stays up.
+    workspace.system.run(
+        'sh',
+        '-c',
+        'rm /usr/local/bin/claude && cat >/usr/local/bin/claude && chmod +x /usr/local/bin/claude',
+        input='#!/bin/sh\nexec sleep infinity\n',
+    )
+    workspace.dev.run('systemctl', '--user', 'restart', REMOTE_CONTROL)
+    eventually(30, lambda: workspace.has_tmux('claude-remote-control'), "remote control's tmux is up")
+
+
 @when('the agent services are stopped')
 def stop_services(workspace):
     workspace.stop_services()
@@ -189,5 +211,9 @@ def stop_services(workspace):
 
 @then("OpenCode's tmux is gone")
 def opencode_tmux_gone(workspace):
-    # Remote control's, under the same run-in-tmux, lives too briefly without a sign-in to be there at the stop.
     assert not workspace.has_tmux('opencode')
+
+
+@then("remote control's tmux is gone")
+def remote_control_tmux_gone(workspace):
+    assert not workspace.has_tmux('claude-remote-control')

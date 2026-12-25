@@ -21,7 +21,7 @@ env:
 
 jobs:
   # Only a change to an image, or to what its tests are made of (the packages share a lock file with the linters),
-  # builds and publishes; Renovate's pin bumps of our own images (.devcontainer.json, templates/coder/) would otherwise
+  # builds and publishes; Renovate's pin bumps of our own images (.devcontainer.json, templates/coder/main.tf) would otherwise
   # loop. A manual run always builds.
   paths-filter:
     name: Need to run?
@@ -41,6 +41,7 @@ jobs:
           filters: |
             - 'images/**'
             - 'tests/**'
+            - 'templates/coder/startup.sh'
             - 'docs/usage/devcontainer-base.md'
             - 'pyproject.toml'
             - 'uv.lock'

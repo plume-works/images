@@ -7,6 +7,16 @@ Feature: Cleaning up the Docker engine
     When the Docker cleanup runs as shipped
     Then every unused thing is still there
 
+  Scenario: The ages it ships with
+    Given a freshly booted system
+    Then the Docker cleanup's ages are
+      | kind              | age  |
+      | stopped container | 168h |
+      | anonymous volume  | 168h |
+      | named volume      | off  |
+      | image             | 168h |
+      | build cache       | 168h |
+
   Scenario: A kind that is switched off stays
     Given a freshly booted system
     And its engine holds unused things of every kind, and a running container

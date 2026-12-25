@@ -2,7 +2,7 @@ import json
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
-from support import SHIMS, mise_toml
+from support import SHIMS
 
 scenarios('hand_off.feature')
 
@@ -20,11 +20,6 @@ def agent_identity(workspace, agent_saw, user):
 @then("the Coder agent looks for tools among mise's first")
 def agent_path(agent_saw):
     assert agent_saw[2].startswith(f'{SHIMS}:')
-
-
-@given(parsers.parse('its repository asks for jq {version} in its mise.toml'))
-def repository_tools(workspace, version):
-    assert workspace.files['repo/mise.toml'] == mise_toml(version)
 
 
 @then(parsers.parse("a service of the workspace user's in the repository gets jq {version}"))

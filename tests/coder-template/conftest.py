@@ -7,30 +7,35 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from pytest_bdd import given, then
+from pytest_bdd import given, parsers, then
 from support import SYSTEM, Container, container, eventually, image, mise_toml, sh
 
+ORIGIN = '/home/dev/origin'
 REPO = '/home/dev/repo'
 TOKEN = 'image-test-agent-token'
 VARIABLE = 'image-test-imported'
 PASSWORD = 'image-test-password'
+OAUTH_TOKEN = 'not-a-token'
 
-# A stand-in for coder_agent.init_script. It records what the agent would see, then runs the main path of the
-# template's startup script: clone a repository (here: create one), install its mise.toml's tools, then the hand-off.
-# The startup script's trust-off and failure branches are tested nowhere.
-# The imported variables stand for Coder user secrets and the template's agent variables. CLAUDE_CODE_OAUTH_TOKEN is a
+STARTUP = Path(__file__).parents[2] / 'templates/coder/startup.sh'
+
+# A stand-in for coder_agent.init_script. It records what the agent would see, makes the repository to clone, then runs
+# the template's startup script.
+# The other variables stand for Coder user secrets and the template's agent variables. CLAUDE_CODE_OAUTH_TOKEN is a
 # secret a user may well define for terminal use, and it would stop remote control.
 AGENT_INIT = """#!/usr/bin/env sh
 set -eu
 {{ id -un; cat "$CODER_AGENT_TOKEN_FILE"; echo "$PATH"; }} >/home/dev/agent-saw
-git init -q {repo}
-git -C {repo} -c user.name=image-test -c user.email=image-test@example.com commit -q --allow-empty -m init
-export REPO_DIR={repo} IMAGE_TEST_VAR={variable} OPENCODE_PASSWORD={password} CLAUDE_CODE_OAUTH_TOKEN=not-a-token
+git init -q {origin}
+git -C {origin} add -A
+git -C {origin} -c user.name=image-test -c user.email=image-test@example.com commit -q --allow-empty -m init
+export REPO_URL={origin} REPO_BRANCH={branch} REPO_DIR={repo}
+export IMAGE_TEST_VAR={variable} OPENCODE_PASSWORD={password} CLAUDE_CODE_OAUTH_TOKEN={oauth_token}
 export CLAUDE_PREAPPROVE_REMOTE_CONTROL={approve} CLAUDE_PREAPPROVE_TRUST_WORKSPACE={approve}
 export CLAUDE_INSTALL_REPO_PLUGINS={plugins}
-(cd {repo} && mise install -q </dev/null)
-bash -c 'systemctl --user import-environment $(compgen -e) && systemctl --user start agent-services.target'
-echo started >>/home/dev/agent-saw
+status=0
+bash /etc/coder/startup.sh >/home/dev/startup-log 2>&1 </dev/null || status=$?
+echo "$status" >/home/dev/startup-status
 exec sleep infinity
 """
 
@@ -61,6 +66,7 @@ DIAGNOSTICS = (
         *('claude-default-settings.service', 'claude-pre-approval.service', 'claude-repo-plugins.service'),
         'claude-remote-control.service',
     ),
+    ('cat', '/home/dev/startup-log'),
 )
 
 
@@ -96,6 +102,7 @@ class Workspace:
     # What its home held before it first started: files by path, and links by path to their targets.
     files: dict[str, str] = field(default_factory=dict)
     links: dict[str, str] = field(default_factory=dict)
+    origin: str = ORIGIN
     repo: str = REPO
     token: str = TOKEN
     plugin: str = PLUGIN
@@ -121,6 +128,10 @@ class Workspace:
         """What the Coder agent handed over to dev's services."""
         lines = self.dev.out('systemctl', '--user', 'show-environment').splitlines()
         return dict(line.split('=', 1) for line in lines if '=' in line)
+
+    def startup(self) -> tuple[int, str]:
+        """The exit status and the output of the template's startup script."""
+        return int(self.dev.out('cat', '/home/dev/startup-status')), self.dev.out('cat', '/home/dev/startup-log')
 
     def json(self, path: str) -> dict:
         return json.loads(self.dev.out('cat', f'/home/dev/{path}'))
@@ -159,11 +170,15 @@ def handed_over(
     approve: bool = True,
     plugins: bool = True,
     settings: dict = REPO_SETTINGS,
-    tools: bool = False,
+    tools: str | None = None,
+    branch: str = '',
     dotfiles: bool = False,
 ) -> Iterator[Workspace]:
     agent_init = AGENT_INIT.format(
+        origin=ORIGIN,
+        branch=branch,
         repo=REPO,
+        oauth_token=OAUTH_TOKEN,
         variable=VARIABLE,
         password=PASSWORD,
         approve=str(approve).lower(),
@@ -172,9 +187,9 @@ def handed_over(
     repo = (
         REPO_FILES
         | {'.claude/settings.json': json.dumps(settings)}
-        | ({'mise.toml': mise_toml('1.7.1')} if tools else {})
+        | ({'mise.toml': mise_toml(tools)} if tools else {})
     )
-    home = {f'repo/{name}': content for name, content in repo.items()}
+    home = {f'origin/{name}': content for name, content in repo.items()}
     links = {}
     if dotfiles:
         # Claude's files link into a dotfiles checkout, and must stay links. The checkout tracks no settings.json, so
@@ -183,12 +198,14 @@ def handed_over(
         links = {'.claude.json': 'dotfiles/claude.json', '.claude/settings.json': '../dotfiles/settings.json'}
     with container(ref, *SYSTEM, diagnostics=DIAGNOSTICS) as system:
         upload(system, '/home/dev', home, uid=1000, mode=0o644, links=links)
-        upload(system, '/etc/coder', {'agent-init.sh': agent_init}, uid=0, mode=0o755)
+        upload(
+            system, '/etc/coder', {'agent-init.sh': agent_init, 'startup.sh': STARTUP.read_text()}, uid=0, mode=0o755
+        )
         upload(system, '/etc/coder', {'agent-token': f'{TOKEN}\n'}, uid=1000, mode=0o600)
         system.start()
         system.wait_until_booted()
         eventually(
-            90, lambda: system.ok('grep', '-qx', 'started', '/home/dev/agent-saw'), "the Coder agent's startup is done"
+            90, lambda: system.ok('test', '-s', '/home/dev/startup-status'), "the template's startup script has ended"
         )
         yield Workspace(system, files=home, links=links)
 
@@ -200,7 +217,7 @@ def ref():
 
 @pytest.fixture(scope='module')
 def shared_workspace(ref):
-    with handed_over(ref, tools=True, dotfiles=True) as made:
+    with handed_over(ref, tools='1.7.1', dotfiles=True) as made:
         yield made
 
 
@@ -240,11 +257,23 @@ def plugins_on(workspace):
 
 @given('its repository enables one plugin and leaves another off')
 def repository_plugins(workspace):
-    settings = json.loads(workspace.files['repo/.claude/settings.json'])
+    settings = json.loads(workspace.files['origin/.claude/settings.json'])
     assert settings['enabledPlugins'] == {workspace.plugin: True, 'off@test-market': False}
+
+
+@given(parsers.parse('its repository asks for jq {version} in its mise.toml'))
+def repository_tools(workspace, version):
+    assert workspace.files['origin/mise.toml'] == mise_toml(version)
 
 
 @then('the agent services are started')
 @then('the agent services are still started')
 def target_active(workspace):
     assert workspace.user_active('agent-services.target')
+
+
+@given('the startup script succeeded')
+@then('the startup script succeeded')
+def startup_succeeded(workspace):
+    status, log = workspace.startup()
+    assert status == 0, log

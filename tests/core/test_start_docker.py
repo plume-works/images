@@ -1,4 +1,5 @@
 import json
+from contextlib import contextmanager
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -24,22 +25,40 @@ def privileged(ref):
         yield made
 
 
-@pytest.fixture(scope='module')
-def started(ref):
+@contextmanager
+def started_engine(ref):
     with container(ref, *ENGINE, command=('sleep', 'infinity')) as made:
         made.start()
         made.run('start-docker')
         yield made
 
 
+@pytest.fixture(scope='module')
+def started(ref):
+    with started_engine(ref) as made:
+        yield made
+
+
 @given('an engine started with start-docker', target_fixture='core')
-def engine(started, engine_pid):
+def engine(started):
     return started
 
 
-@pytest.fixture(scope='module')
-def engine_pid(started):
-    return started.out('cat', '/run/docker.pid')
+@pytest.fixture
+def own_engine(ref):
+    with started_engine(ref) as made:
+        yield made
+
+
+@pytest.fixture
+def engine_pid(own_engine):
+    return own_engine.out('cat', '/run/docker.pid')
+
+
+# It asks for the PID so that it is read before the scenario runs start-docker again.
+@given('an engine of its own started with start-docker', target_fixture='core')
+def engine_to_keep(own_engine, engine_pid):
+    return own_engine
 
 
 @given('no engine is running')
