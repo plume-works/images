@@ -15,6 +15,11 @@ Five kinds of pin skip the wait, because their registries do not say when a rele
   ([ADR 0022](0022-all-inputs-are-pinned.md)).
 - The AI review workflow bumps as soon as its `main` moves. It is our own, and has no releases.
 
+Renovate's wait covers only the updates it proposes, and uv picks the packages those depend on. So uv
+holds every Python package in the lock file for 3 days too. It has one wait for all releases: an
+`x.y.0` release it picks does not wait 10 days, and a Python security fix waits 3 days unless a person
+lets it through.
+
 ## Considered Options
 
 - No wait.
