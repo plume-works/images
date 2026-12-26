@@ -18,8 +18,12 @@ def fast_forward(*git: str) -> None:
     # It runs behind the user's back, so whatever their git settings it must never merge, rebase or touch their files,
     # ignored ones included. Not git pull, which cannot be told to leave ignored files alone.
     branch = lines(*git, 'symbolic-ref', 'HEAD')[0]
+    missing = lines(*git, 'rev-list', 'HEAD..@{upstream}')
+    if not missing:
+        # Even a merge with nothing to do resets the ORIG_HEAD the user may be about to go back to.
+        return
     # A branch the user has reset to an earlier commit looks merely behind; only its reflog tells the two apart.
-    if set(lines(*git, 'rev-list', 'HEAD..@{upstream}')) & set(lines(*git, 'log', '-g', '--format=%H', branch)):
+    if set(missing) & set(lines(*git, 'log', '-g', '--format=%H', branch)):
         raise RuntimeError(f'{branch} was moved back from a commit its upstream has; run git pull to follow it again')
     run(*git, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', '@{upstream}')
 
@@ -40,7 +44,8 @@ def main() -> int:
         return 1
     git = ('git', '-C', repo)
     done = [
-        succeeds("fetch the repository's remote", run, *git, 'fetch')
+        # The user may be about to use the FETCH_HEAD of a fetch of their own.
+        succeeds("fetch the repository's remote", run, *git, 'fetch', '--no-write-fetch-head')
         and succeeds('fast-forward the main checkout', fast_forward, *git)
     ]
     # Installing tools is part of workspace trust (ADR 0025).

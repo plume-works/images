@@ -75,3 +75,10 @@ Feature: Keeping the repository up to date
     When the repository is updated
     Then the repository's update has succeeded
     And the main checkout is at the remote's commit
+
+  Scenario: The commits git remembers for the user's next command stay the same
+    Given a workspace of its own handed over to its agent services
+    And the user has fetched the remote's HEAD by name and reset away a commit of their own
+    When the repository is updated
+    Then the repository's update has succeeded
+    And FETCH_HEAD and ORIG_HEAD are as they were

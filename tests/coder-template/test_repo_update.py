@@ -183,3 +183,23 @@ def push_rejected(push):
 @then(parsers.parse("the remote's branch {branch} still has the other commit"))
 def other_commit_kept(workspace, branch, other_commit):
     assert git(workspace, workspace.origin, 'rev-parse', branch) == other_commit
+
+
+def remembered(workspace) -> list[str]:
+    return [workspace.dev.out('cat', f'{workspace.repo}/.git/{name}') for name in ('FETCH_HEAD', 'ORIG_HEAD')]
+
+
+@given("the user has fetched the remote's HEAD by name and reset away a commit of their own", target_fixture='marks')
+def user_marks(workspace):
+    git(workspace, workspace.repo, 'fetch', '-q', 'origin', 'HEAD')
+    git(workspace, workspace.repo, 'commit', '-q', '--allow-empty', '-m', 'mine')
+    mine = head(workspace, workspace.repo)
+    git(workspace, workspace.repo, 'reset', '-q', '--hard', 'HEAD~1')
+    marks = remembered(workspace)
+    assert marks[1] == mine
+    return marks
+
+
+@then('FETCH_HEAD and ORIG_HEAD are as they were')
+def marks_kept(workspace, marks):
+    assert remembered(workspace) == marks
