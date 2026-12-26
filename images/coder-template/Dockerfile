@@ -7,7 +7,7 @@ RUN install -d -m0755 /etc/coder \
  && systemctl enable coder-agent.service
 
 # Nothing enables these user units; only the Coder agent's startup script starts the target (ADR 0002).
-COPY agent-services/agent-services.target opencode/*.service claude/*.service claude/*.timer /etc/systemd/user/
+COPY agent-services/agent-services.target opencode/*.service claude/*.service claude/*.timer repo-pull/* /etc/systemd/user/
 COPY --chmod=0755 agent-services/run-in-tmux claude/claude-pre-approval claude/claude-repo-plugins /usr/local/bin/
 COPY --chmod=0755 claude/claude-bridge-prompt-scrub /usr/local/libexec/
 COPY claude/claude-default-settings.json /usr/local/share/claude-code/default-settings.json

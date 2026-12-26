@@ -3,4 +3,4 @@
 # stops nothing else and reports its own status.
 [Unit]
 Description=Agent services (started by the Coder agent, never at boot)
-Wants=opencode.service claude-default-settings.service claude-pre-approval.service claude-repo-plugins.service claude-repo-plugins.timer claude-remote-control.service
+Wants=opencode.service claude-default-settings.service claude-pre-approval.service claude-repo-plugins.service claude-repo-plugins.timer claude-remote-control.service repo-pull.timer

@@ -1,0 +1,8 @@
+[Unit]
+Description=Keep the cloned repository's main checkout up to date
+PartOf=agent-services.target
+
+[Timer]
+# The first run comes from the timer, not from the target, so that the workspace's start never waits on it.
+OnActiveSec=0
+OnUnitInactiveSec=10min

@@ -53,7 +53,7 @@ DIAGNOSTICS = (
         *('runuser', '-u', 'dev', '--', 'env', 'XDG_RUNTIME_DIR=/run/user/1000'),
         *('systemctl', '--user', 'status', '--no-pager', 'agent-services.target', 'opencode.service'),
         *('claude-default-settings.service', 'claude-pre-approval.service', 'claude-repo-plugins.service'),
-        'claude-remote-control.service',
+        *('claude-remote-control.service', 'repo-pull.service', 'repo-pull.timer'),
     ),
     ('cat', '/home/dev/startup-log'),
 )

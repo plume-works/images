@@ -1,0 +1,11 @@
+[Unit]
+Description=Pull the cloned repository's main checkout
+PartOf=agent-services.target
+
+[Service]
+Type=oneshot
+# A oneshot has no start timeout of its own: a stalled fetch would keep the timer from ever running again.
+TimeoutStartSec=10min
+# Fast-forward only, whatever the user's git settings: it runs behind the user's back, so it must never merge, rebase
+# or touch uncommitted work. Where it cannot, it fails and git's reason is in the journal.
+ExecStart=/usr/bin/git -C ${REPO_DIR} pull --ff-only

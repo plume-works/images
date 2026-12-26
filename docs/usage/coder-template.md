@@ -60,6 +60,9 @@ come from the front matter of the template's README.
   claude-repo-plugins` says which marketplace or plugin could not be installed or updated, at each start and
   every 10 minutes (a private marketplace needs a `GITHUB_TOKEN` Coder secret). An update reaches sessions
   started after it.
+- A main checkout that stays behind its remote: `journalctl --user -u repo-pull` says why the last pull, at each start
+  and every 10 minutes, could not fast-forward it (commits of the user's own, uncommitted changes to the same files,
+  a branch with no upstream). `mise.toml` changes a pull brings are installed at the next start.
 - The Claude pre-approval choices are workspace-wide, because the workspace is the sandbox: only trust names the
   cloned repository; every project's MCP servers in the workspace are approved ([ADR 0016](../adr/0016-claude-pre-approval-on-by-default.md)).
 - Claude default settings (`images/coder-template/claude/claude-default-settings.json`) are written over

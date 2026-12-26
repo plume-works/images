@@ -20,6 +20,8 @@ name cloned into `/home/dev/<repository>`, at the branch you name or else its de
 - **OpenCode**: its web UI, opened by the OpenCode button, for you only. It needs a wildcard access URL on the
   Coder deployment.
 - **Claude remote control** in worktree mode on your repository: each remote session gets its own worktree.
+- **An up-to-date main checkout**: the branch checked out in `/home/dev/<repository>` is pulled at each start and every
+  10 minutes, by fast-forward only, so your own commits and uncommitted changes are never merged, rebased or overwritten.
 - A Docker engine of your own inside the workspace.
 - Git commits under the full name (or, if it has none, the username) and email of your Coder account.
 
