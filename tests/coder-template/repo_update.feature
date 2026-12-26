@@ -66,3 +66,12 @@ Feature: Keeping the repository up to date
     When the repository is updated
     Then the update fails, saying "could not fast-forward the main checkout"
     And the main checkout's commit and uncommitted change are as they were
+
+  Scenario: Pulling by hand after a reset lets updates follow the remote again
+    Given a workspace of its own handed over to its agent services
+    And the repository's remote has a commit the main checkout lacks
+    And the repository is updated, and the user takes that commit back, then pulls it by hand
+    And the repository's remote has a commit the main checkout lacks
+    When the repository is updated
+    Then the repository's update has succeeded
+    And the main checkout is at the remote's commit

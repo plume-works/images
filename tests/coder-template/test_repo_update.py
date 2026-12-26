@@ -160,6 +160,15 @@ def takes_back(workspace):
     return uncommitted_work(workspace)
 
 
+@given('the repository is updated, and the user takes that commit back, then pulls it by hand')
+def takes_back_and_pulls(workspace):
+    update(workspace)
+    followed(workspace)
+    git(workspace, workspace.repo, 'reset', '-q', '--hard', 'HEAD~1')
+    git(workspace, workspace.repo, 'pull', '-q')
+    followed(workspace)
+
+
 @when(parsers.parse('the user pushes the branch {branch} with a bare force-with-lease'), target_fixture='push')
 def push_with_lease(workspace, branch):
     return workspace.dev.run('git', '-C', workspace.repo, 'push', '--force-with-lease', 'origin', branch, check=False)
