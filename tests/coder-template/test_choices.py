@@ -101,6 +101,4 @@ def remote_control(workspace):
 
 @then('the plugin install succeeds')
 def install_succeeds(workspace):
-    # A unit that never ran would report success too.
-    assert workspace.user_unit(PLUGINS, 'ExecMainStartTimestamp')
-    assert workspace.user_unit(PLUGINS, 'Result') == 'success'
+    workspace.assert_succeeded(PLUGINS)

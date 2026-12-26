@@ -112,6 +112,11 @@ class Workspace:
     def user_failed(self, unit: str) -> bool:
         return self.dev.ok('systemctl', '--user', 'is-failed', '--quiet', unit)
 
+    def assert_succeeded(self, unit: str) -> None:
+        # A unit that never ran would report success too.
+        assert self.user_unit(unit, 'ExecMainStartTimestamp')
+        assert self.user_unit(unit, 'Result') == 'success', self.journal(unit)
+
     def journal(self, unit: str) -> str:
         return self.dev.out('journalctl', '--user', '-u', unit, '--no-pager', '-q', '-o', 'cat')
 

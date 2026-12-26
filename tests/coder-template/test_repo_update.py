@@ -72,6 +72,20 @@ def user_works(workspace, version):
     return user_edits(workspace, version)
 
 
+@given(parsers.parse('the user has a file {name} in the main checkout, which their git ignores'))
+def ignored_file(workspace, name):
+    write(workspace, f'{workspace.repo}/.git/info/exclude', f'{name}\n')
+    write(workspace, f'{workspace.repo}/{name}', 'mine')
+    git(workspace, workspace.repo, 'check-ignore', name)
+
+
+@given(parsers.parse("the repository's remote has a commit that adds a file {name}"))
+def remote_adds_file(workspace, name):
+    write(workspace, f'{workspace.origin}/{name}', 'theirs')
+    git(workspace, workspace.origin, 'add', name)
+    remote_moves(workspace)
+
+
 @when('the repository is updated')
 def update(workspace):
     workspace.dev.run('systemctl', '--user', 'start', UPDATE, check=False)
@@ -84,9 +98,7 @@ def followed(workspace):
 
 @then("the repository's update has succeeded")
 def update_succeeded(workspace):
-    # A unit that never ran would report success too.
-    assert workspace.user_unit(UPDATE, 'ExecMainStartTimestamp')
-    assert workspace.user_unit(UPDATE, 'Result') == 'success', workspace.journal(UPDATE)
+    workspace.assert_succeeded(UPDATE)
 
 
 @then(parsers.parse('a timer is due to update the repository {minutes:d} minutes after its last update'))
@@ -107,3 +119,8 @@ def update_failed(workspace, reason):
 @then("the main checkout's commit and uncommitted change are as they were")
 def work_kept(workspace, user_work):
     assert (head(workspace, workspace.repo), git(workspace, workspace.repo, 'diff')) == user_work
+
+
+@then(parsers.parse("the user's file {name} is as it was"))
+def ignored_file_kept(workspace, name):
+    assert workspace.dev.out('cat', f'{workspace.repo}/{name}') == 'mine'

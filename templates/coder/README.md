@@ -22,8 +22,8 @@ name cloned into `/home/dev/<repository>`, at the branch you name or else its de
 - **Claude remote control** in worktree mode on your repository: each remote session gets its own worktree.
 - **A repository kept up to date**: at each start and every 10 minutes, the branch checked out in
   `/home/dev/<repository>` is pulled, then the tools and Claude plugins it asks for are installed and updated (as far
-  as the choices below allow). The pull is fast-forward only, so your own commits and uncommitted changes are never
-  merged, rebased or overwritten.
+  as the choices below allow). The pull is fast-forward only, so your own commits, uncommitted changes and
+  ignored files are never merged, rebased or overwritten.
 - A Docker engine of your own inside the workspace.
 - Git commits under the full name (or, if it has none, the username) and email of your Coder account.
 

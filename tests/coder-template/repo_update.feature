@@ -27,7 +27,7 @@ Feature: Keeping the repository up to date
     And the repository's remote has a commit the main checkout lacks
     And the user has a commit of their own and an uncommitted move of the plugin to version 1.0.1
     When the repository is updated
-    Then the update fails, saying "could not pull the main checkout"
+    Then the update fails, saying "could not fast-forward the main checkout"
     And the main checkout's commit and uncommitted change are as they were
     And version 1.0.1 of the repository's plugin is installed
     And the agent services are still started
@@ -38,5 +38,13 @@ Feature: Keeping the repository up to date
     And the repository's remote has a commit that moves the plugin to version 1.0.1
     And the user has an uncommitted move of the plugin to version 1.0.2
     When the repository is updated
-    Then the update fails, saying "could not pull the main checkout"
+    Then the update fails, saying "could not fast-forward the main checkout"
     And the main checkout's commit and uncommitted change are as they were
+
+  Scenario: A file the user's git ignores is not overwritten
+    Given a workspace of its own handed over to its agent services
+    And the user has a file .env in the main checkout, which their git ignores
+    And the repository's remote has a commit that adds a file .env
+    When the repository is updated
+    Then the update fails, saying "could not fast-forward the main checkout"
+    And the user's file .env is as it was
