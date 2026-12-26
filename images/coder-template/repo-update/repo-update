@@ -20,9 +20,9 @@ def main() -> int:
     if not repo:
         print('error: could not update the repository: REPO_DIR is not set', file=sys.stderr)
         return 1
-    # Fast-forward only, whatever the user's git settings: it runs behind the user's back, so it must never merge,
+    # Fast-forward only and no autostash, whatever the user's git settings: it runs behind the user's back, so it must never merge,
     # rebase or touch uncommitted work.
-    done = [succeeds('pull the main checkout', 'git', '-C', repo, 'pull', '--ff-only')]
+    done = [succeeds('pull the main checkout', 'git', '-C', repo, 'pull', '--ff-only', '--no-autostash')]
     # Installing tools is part of workspace trust (ADR 0025).
     if os.environ.get('CLAUDE_PREAPPROVE_TRUST_WORKSPACE') == 'true':
         done.append(succeeds("install the repository's tools", 'mise', '-C', repo, 'install'))

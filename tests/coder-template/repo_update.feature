@@ -28,6 +28,15 @@ Feature: Keeping the repository up to date
     And the user has a commit of their own and an uncommitted move of the plugin to version 1.0.1
     When the repository is updated
     Then the update fails, saying "could not pull the main checkout"
-    And the user's commit and uncommitted change are still there
+    And the main checkout's commit and uncommitted change are as they were
     And version 1.0.1 of the repository's plugin is installed
     And the agent services are still started
+
+  Scenario: An uncommitted change is left alone, even where the user's git would stash it
+    Given a workspace of its own handed over to its agent services
+    And the user's git stashes uncommitted changes around a merge
+    And the repository's remote has a commit that moves the plugin to version 1.0.1
+    And the user has an uncommitted move of the plugin to version 1.0.2
+    When the repository is updated
+    Then the update fails, saying "could not pull the main checkout"
+    And the main checkout's commit and uncommitted change are as they were

@@ -33,6 +33,13 @@ def remote_moves(workspace):
     assert head(workspace, workspace.origin) != head(workspace, workspace.repo)
 
 
+@given(parsers.parse("the repository's remote has a commit that moves the plugin to version {version}"))
+def remote_moves_plugin(workspace, version):
+    move_plugin(workspace, workspace.origin, version)
+    git(workspace, workspace.origin, 'add', '-A')
+    remote_moves(workspace)
+
+
 @given(
     parsers.parse(
         "the repository's remote has a commit that asks for jq {jq} and moves the plugin to version {version}"
@@ -40,9 +47,20 @@ def remote_moves(workspace):
 )
 def remote_asks_for_more(workspace, jq, version):
     write(workspace, f'{workspace.origin}/mise.toml', mise_toml(jq))
-    move_plugin(workspace, workspace.origin, version)
-    git(workspace, workspace.origin, 'add', '-A')
-    remote_moves(workspace)
+    remote_moves_plugin(workspace, version)
+
+
+@given("the user's git stashes uncommitted changes around a merge")
+def autostash(workspace):
+    workspace.dev.run('git', 'config', '--global', 'merge.autoStash', 'true')
+
+
+@given(parsers.parse('the user has an uncommitted move of the plugin to version {version}'), target_fixture='user_work')
+def user_edits(workspace, version):
+    move_plugin(workspace, workspace.repo, version)
+    work = head(workspace, workspace.repo), git(workspace, workspace.repo, 'diff')
+    assert all(work)
+    return work
 
 
 @given(
@@ -51,10 +69,7 @@ def remote_asks_for_more(workspace, jq, version):
 )
 def user_works(workspace, version):
     git(workspace, workspace.repo, 'commit', '-q', '--allow-empty', '-m', 'mine')
-    move_plugin(workspace, workspace.repo, version)
-    work = head(workspace, workspace.repo), git(workspace, workspace.repo, 'diff')
-    assert all(work)
-    return work
+    return user_edits(workspace, version)
 
 
 @when('the repository is updated')
@@ -89,6 +104,6 @@ def update_failed(workspace, reason):
     assert reason in workspace.journal(UPDATE)
 
 
-@then("the user's commit and uncommitted change are still there")
+@then("the main checkout's commit and uncommitted change are as they were")
 def work_kept(workspace, user_work):
     assert (head(workspace, workspace.repo), git(workspace, workspace.repo, 'diff')) == user_work
