@@ -1,5 +1,5 @@
 # bun: the devcontainer base image's tests run the devcontainer CLI with bunx where there is no Node.
 [tools]
-uv = "0.13.16"
+uv = "0.13.17"
 bun = "1.5.0"
 op = "2.44.0"
