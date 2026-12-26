@@ -77,13 +77,13 @@ data "coder_parameter" "claude_trust_workspace" {
   name         = "claude_trust_workspace"
   order        = 4
   display_name = "Trust workspace"
-  description  = "Workspace-wide (the workspace is the sandbox): trust the cloned repository in Claude and mise, approve every project's MCP servers, and at each start install the tools its mise.toml lists. Switch off for really untrusted code."
+  description  = "Workspace-wide (the workspace is the sandbox): trust the cloned repository in Claude and mise, approve every project's MCP servers, and install the tools its mise.toml lists, at each start and as it changes. Switch off for really untrusted code."
   type         = "bool"
   default      = "true"
   mutable      = false
 }
 
-# Acted on at each start and every 10 minutes (claude-repo-plugins.timer); off installs or updates nothing and
+# Acted on at each start and every 10 minutes (repo-update.timer); off installs or updates nothing and
 # removes nothing. Offered only while the repository is trusted: installing its plugins grants more than trusting it.
 data "coder_parameter" "claude_install_repo_plugins" {
   count        = tobool(data.coder_parameter.claude_trust_workspace.value) ? 1 : 0

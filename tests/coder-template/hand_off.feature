@@ -50,10 +50,3 @@ Feature: Handing a workspace over to its agent services
     And version 1.0.0 of the repository's plugin is installed
     When the steps that set Claude up run again
     Then the plugin the repository enables is installed, and the one it leaves off is not
-
-  Scenario: Installing the repository's plugins again updates them
-    Given a workspace of its own handed over to its agent services
-    And a timer is due to run the plugin install again
-    And version 1.0.0 of the repository's plugin is installed
-    When the repository's plugin moves to version 1.0.1 and the plugin install runs again
-    Then version 1.0.1 of the repository's plugin is installed

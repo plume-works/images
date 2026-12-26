@@ -56,10 +56,15 @@ come from the front matter of the template's README.
   switched off at creation, else by running `claude` in it
   ([ADR 0017](../adr/0017-anthropic-tokens-kept-from-remote-control.md),
   [ADR 0016](../adr/0016-claude-pre-approval-on-by-default.md)).
-- A Claude plugin the repository enables but that is missing or out of date: `journalctl --user -u
-  claude-repo-plugins` says which marketplace or plugin could not be installed or updated, at each start and
-  every 10 minutes (a private marketplace needs a `GITHUB_TOKEN` Coder secret). An update reaches sessions
-  started after it.
+- A main checkout, tool or Claude plugin that is missing or out of date: `journalctl --user -u repo-update` says what
+  could not be pulled, installed or updated, at each start and every 10 minutes.
+  - A pull fails when it cannot fast-forward: commits of the user's own, uncommitted changes to the same files, a
+    branch with no upstream.
+  - It also fails when the user has reset the branch to an earlier commit, until they run `git pull` by hand. A reset
+    is respected only while git's reflog still records the arrival of the commit taken back; by default git may drop
+    that record 30 days after the commit arrived, not after the reset (`gc.reflogExpireUnreachable`).
+  - A tool that takes over 5 minutes to install is installed at the next workspace start, which has no limit.
+  - A private marketplace needs a `GITHUB_TOKEN` Coder secret. A plugin update reaches sessions started after it.
 - The Claude pre-approval choices are workspace-wide, because the workspace is the sandbox: only trust names the
   cloned repository; every project's MCP servers in the workspace are approved ([ADR 0016](../adr/0016-claude-pre-approval-on-by-default.md)).
 - Claude default settings (`images/coder-template/claude/claude-default-settings.json`) are written over

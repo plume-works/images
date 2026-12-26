@@ -20,6 +20,10 @@ name cloned into `/home/dev/<repository>`, at the branch you name or else its de
 - **OpenCode**: its web UI, opened by the OpenCode button, for you only. It needs a wildcard access URL on the
   Coder deployment.
 - **Claude remote control** in worktree mode on your repository: each remote session gets its own worktree.
+- **A repository kept up to date**: at each start and every 10 minutes, the branch checked out in
+  `/home/dev/<repository>` is pulled, then the tools it asks for are installed, and its Claude plugins installed and
+  updated (as far as the choices below allow). The pull is fast-forward only, so your own commits, uncommitted changes
+  and ignored files are never merged, rebased or overwritten.
 - A Docker engine of your own inside the workspace.
 - Git commits under the full name (or, if it has none, the username) and email of your Coder account.
 
@@ -48,8 +52,8 @@ means not granted: nothing already granted is revoked. Claude's onboarding welco
 - **Claude remote control**: grants remote control's one-time consent, so it never waits on that prompt.
 - **Trust workspace**: trusts the cloned repository, so remote control and Claude sessions start in it
   without a prompt, and approves the project MCP servers of every project in the workspace. It also trusts the
-  repository in mise and, at each start, installs the tools its `mise.toml` lists before the agent services
-  start; with it off, run `mise install` in the repository yourself.
+  repository in mise and installs the tools its `mise.toml` lists, at each start before the agent services start, and
+  as it changes; with it off, run `mise install` in the repository yourself.
 
 Remote control sessions run in Claude's auto permission mode.
 
