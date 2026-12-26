@@ -57,3 +57,12 @@ Feature: Keeping the repository up to date
     When the user pushes the branch feature with a bare force-with-lease
     Then the push is rejected
     And the remote's branch feature still has the other commit
+
+  Scenario: A commit the user took back stays taken back
+    Given a workspace of its own handed over to its agent services
+    And the repository's remote has a commit that moves the plugin to version 1.0.1
+    And the repository is updated, and the user takes that commit back with a soft reset
+    And the repository's remote has a commit the main checkout lacks
+    When the repository is updated
+    Then the update fails, saying "could not fast-forward the main checkout"
+    And the main checkout's commit and uncommitted change are as they were

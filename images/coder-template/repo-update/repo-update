@@ -6,10 +6,28 @@ import subprocess
 import sys
 
 
-def succeeds(what: str, *command: str) -> bool:
+def run(*command: str) -> None:
+    subprocess.run(command, check=True)
+
+
+def lines(*command: str) -> list[str]:
+    return subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True).stdout.splitlines()
+
+
+def fast_forward(*git: str) -> None:
+    # It runs behind the user's back, so whatever their git settings it must never merge, rebase or touch their files,
+    # ignored ones included. Not git pull, which cannot be told to leave ignored files alone.
+    branch = lines(*git, 'symbolic-ref', 'HEAD')[0]
+    # A branch the user has reset to an earlier commit looks merely behind; only its reflog tells the two apart.
+    if set(lines(*git, 'rev-list', 'HEAD..@{upstream}')) & set(lines(*git, 'log', '-g', '--format=%H', branch)):
+        raise RuntimeError(f'{branch} was moved back from a commit its upstream has; run git pull to follow it again')
+    run(*git, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', '@{upstream}')
+
+
+def succeeds(what: str, step, *args: str) -> bool:
     try:
-        subprocess.run(command, check=True)
-    except (OSError, subprocess.CalledProcessError) as e:
+        step(*args)
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
         print(f'error: could not {what}: {e}', file=sys.stderr, flush=True)
         return False
     return True
@@ -20,17 +38,15 @@ def main() -> int:
     if not repo:
         print('error: could not update the repository: REPO_DIR is not set', file=sys.stderr)
         return 1
-    # It runs behind the user's back, so whatever their git settings it must never merge, rebase or touch their files,
-    # ignored ones included. Not git pull, which cannot be told to leave ignored files alone.
-    merge = ('merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', '@{upstream}')
+    git = ('git', '-C', repo)
     done = [
-        succeeds("fetch the repository's remote", 'git', '-C', repo, 'fetch')
-        and succeeds('fast-forward the main checkout', 'git', '-C', repo, *merge)
+        succeeds("fetch the repository's remote", run, *git, 'fetch')
+        and succeeds('fast-forward the main checkout', fast_forward, *git)
     ]
     # Installing tools is part of workspace trust (ADR 0025).
     if os.environ.get('CLAUDE_PREAPPROVE_TRUST_WORKSPACE') == 'true':
-        done.append(succeeds("install the repository's tools", 'mise', '-C', repo, 'install'))
-    done.append(succeeds("install or update the repository's Claude plugins", 'claude-repo-plugins'))
+        done.append(succeeds("install the repository's tools", run, 'mise', '-C', repo, 'install'))
+    done.append(succeeds("install or update the repository's Claude plugins", run, 'claude-repo-plugins'))
     return 0 if all(done) else 1
 
 

@@ -18,6 +18,12 @@ def head(workspace, directory: str) -> str:
     return git(workspace, directory, 'rev-parse', 'HEAD')
 
 
+def uncommitted_work(workspace) -> tuple[str, str]:
+    work = head(workspace, workspace.repo), git(workspace, workspace.repo, 'diff', 'HEAD')
+    assert all(work)
+    return work
+
+
 def write(workspace, path: str, content: str) -> None:
     workspace.dev.run('sh', '-c', 'cat >"$1"', 'sh', path, input=content)
 
@@ -58,9 +64,7 @@ def autostash(workspace):
 @given(parsers.parse('the user has an uncommitted move of the plugin to version {version}'), target_fixture='user_work')
 def user_edits(workspace, version):
     move_plugin(workspace, workspace.repo, version)
-    work = head(workspace, workspace.repo), git(workspace, workspace.repo, 'diff')
-    assert all(work)
-    return work
+    return uncommitted_work(workspace)
 
 
 @given(
@@ -118,7 +122,7 @@ def update_failed(workspace, reason):
 
 @then("the main checkout's commit and uncommitted change are as they were")
 def work_kept(workspace, user_work):
-    assert (head(workspace, workspace.repo), git(workspace, workspace.repo, 'diff')) == user_work
+    assert uncommitted_work(workspace) == user_work
 
 
 @then(parsers.parse("the user's file {name} is as it was"))
@@ -146,6 +150,14 @@ def other_pushes(workspace, branch):
 def update_fetches(workspace, other_commit):
     update(workspace)
     assert git(workspace, workspace.repo, 'rev-parse', '@{upstream}') == other_commit
+
+
+@given('the repository is updated, and the user takes that commit back with a soft reset', target_fixture='user_work')
+def takes_back(workspace):
+    update(workspace)
+    followed(workspace)
+    git(workspace, workspace.repo, 'reset', '-q', '--soft', 'HEAD~1')
+    return uncommitted_work(workspace)
 
 
 @when(parsers.parse('the user pushes the branch {branch} with a bare force-with-lease'), target_fixture='push')
