@@ -52,8 +52,8 @@ DIAGNOSTICS = (
     (
         *('runuser', '-u', 'dev', '--', 'env', 'XDG_RUNTIME_DIR=/run/user/1000'),
         *('systemctl', '--user', 'status', '--no-pager', 'agent-services.target', 'opencode.service'),
-        *('claude-default-settings.service', 'claude-pre-approval.service', 'claude-repo-plugins.service'),
-        *('claude-remote-control.service', 'repo-pull.service', 'repo-pull.timer'),
+        *('claude-default-settings.service', 'claude-pre-approval.service', 'repo-update.service'),
+        *('claude-remote-control.service', 'repo-update.timer'),
     ),
     ('cat', '/home/dev/startup-log'),
 )
@@ -286,3 +286,23 @@ def target_active(workspace):
 def startup_succeeded(workspace):
     status, log = workspace.startup()
     assert status == 0, log
+
+
+def has_jq(workspace, version) -> bool:
+    return workspace.dev.ok('mise', 'where', f'jq@{version}')
+
+
+@given(parsers.parse('jq {version} is not installed'))
+def jq_missing(workspace, version):
+    assert not has_jq(workspace, version)
+
+
+@then(parsers.parse('jq {version} is installed'))
+def jq_installed(workspace, version):
+    assert has_jq(workspace, version)
+
+
+@given(parsers.parse("version {version} of the repository's plugin is installed"))
+@then(parsers.parse("version {version} of the repository's plugin is installed"))
+def version_installed(workspace, version):
+    assert workspace.installed_plugins()[workspace.plugin][0]['version'] == version

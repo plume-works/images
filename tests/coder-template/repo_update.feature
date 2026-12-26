@@ -1,0 +1,33 @@
+Feature: Keeping the repository up to date
+  The main checkout follows its remote, and the repository's tools and plugins follow the checkout, without ever
+  disturbing what the user has in it.
+
+  Scenario: The repository is updated every 10 minutes
+    Given a workspace handed over to its agent services
+    Then the repository's update has succeeded
+    And a timer is due to update the repository 10 minutes after its last update
+
+  Scenario: An update brings new commits, with the tools and plugins they ask for
+    Given a workspace of its own handed over to its agent services
+    And its template chose to pre-approve remote control and to trust the workspace
+    And its template chose to install the repository's plugins
+    And jq 1.7.1 is not installed
+    And version 1.0.0 of the repository's plugin is installed
+    And the repository's remote has a commit that asks for jq 1.7.1 and moves the plugin to version 1.0.1
+    When the repository is updated
+    Then the repository's update has succeeded
+    And the main checkout is at the remote's commit
+    And jq 1.7.1 is installed
+    And version 1.0.1 of the repository's plugin is installed
+
+  Scenario: The user's own work is left alone
+    Given a workspace of its own handed over to its agent services
+    And its template chose to install the repository's plugins
+    And version 1.0.0 of the repository's plugin is installed
+    And the repository's remote has a commit the main checkout lacks
+    And the user has a commit of their own and an uncommitted move of the plugin to version 1.0.1
+    When the repository is updated
+    Then the update fails, saying "could not pull the main checkout"
+    And the user's commit and uncommitted change are still there
+    And version 1.0.1 of the repository's plugin is installed
+    And the agent services are still started

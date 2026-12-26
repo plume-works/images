@@ -3,7 +3,7 @@ from support import matches
 
 scenarios('choices.feature')
 
-PLUGINS = 'claude-repo-plugins.service'
+PLUGINS = 'repo-update.service'
 
 
 @given(
@@ -22,23 +22,9 @@ def untrusted_tools(hand_over, version):
     return hand_over(approve=False, plugins=False, tools=version)
 
 
-def has_jq(workspace, version) -> bool:
-    return workspace.dev.ok('mise', 'where', f'jq@{version}')
-
-
-@given(parsers.parse('jq {version} is not installed'))
-def jq_missing(workspace, version):
-    assert not has_jq(workspace, version)
-
-
 @when('the user runs mise install in the repository')
 def mise_install(workspace):
     workspace.dev.run('env', '-C', workspace.repo, 'mise', 'install')
-
-
-@then(parsers.parse('jq {version} is installed'))
-def jq_installed(workspace, version):
-    assert has_jq(workspace, version)
 
 
 @given(

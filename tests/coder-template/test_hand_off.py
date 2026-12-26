@@ -108,30 +108,10 @@ def plugin_installed(workspace):
 
 @then('the plugin install succeeded')
 def install_succeeded(workspace):
-    assert workspace.user_unit('claude-repo-plugins.service', 'Result') == 'success'
+    assert workspace.user_unit('repo-update.service', 'Result') == 'success'
 
 
 @when('the steps that set Claude up run again')
 def set_up_again(workspace):
-    units = ('claude-default-settings.service', 'claude-pre-approval.service', 'claude-repo-plugins.service')
+    units = ('claude-default-settings.service', 'claude-pre-approval.service', 'repo-update.service')
     workspace.dev.run('systemctl', '--user', 'restart', *units)
-
-
-@given('a timer is due to run the plugin install again')
-def timer_due(workspace):
-    assert workspace.user_unit('claude-repo-plugins.timer', 'NextElapseUSecMonotonic') != 'infinity'
-    assert workspace.user_unit('claude-repo-plugins.timer', 'Unit') == 'claude-repo-plugins.service'
-
-
-@when(parsers.parse("the repository's plugin moves to version {version} and the plugin install runs again"))
-def new_version(workspace, version):
-    workspace.dev.run(
-        'sh', '-c', f'cat >"{workspace.plugin_manifest}"', input=json.dumps({'name': 'wanted', 'version': version})
-    )
-    workspace.dev.run('systemctl', '--user', 'start', 'claude-repo-plugins.service')
-
-
-@given(parsers.parse("version {version} of the repository's plugin is installed"))
-@then(parsers.parse("version {version} of the repository's plugin is installed"))
-def version_installed(workspace, version):
-    assert workspace.installed_plugins()[workspace.plugin][0]['version'] == version

@@ -1,5 +1,5 @@
 [Unit]
-Description=Keep the Claude plugins the cloned repository enables updated
+Description=Keep the cloned repository, its tools and its Claude plugins up to date
 PartOf=agent-services.target
 
 [Timer]

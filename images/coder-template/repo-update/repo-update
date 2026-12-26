@@ -1,0 +1,34 @@
+#!/usr/bin/python3 -I
+# One run for all three, in this order: a pull can change which tools and plugins the repository asks for. A step that
+# fails leaves the rest to run.
+import os
+import subprocess
+import sys
+
+
+def succeeds(what: str, *command: str) -> bool:
+    try:
+        subprocess.run(command, check=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        print(f'error: could not {what}: {e}', file=sys.stderr, flush=True)
+        return False
+    return True
+
+
+def main() -> int:
+    repo = os.environ.get('REPO_DIR')
+    if not repo:
+        print('error: could not update the repository: REPO_DIR is not set', file=sys.stderr)
+        return 1
+    # Fast-forward only, whatever the user's git settings: it runs behind the user's back, so it must never merge,
+    # rebase or touch uncommitted work.
+    done = [succeeds('pull the main checkout', 'git', '-C', repo, 'pull', '--ff-only')]
+    # Installing tools is part of workspace trust (ADR 0025).
+    if os.environ.get('CLAUDE_PREAPPROVE_TRUST_WORKSPACE') == 'true':
+        done.append(succeeds("install the repository's tools", 'mise', '-C', repo, 'install'))
+    done.append(succeeds("install or update the repository's Claude plugins", 'claude-repo-plugins'))
+    return 0 if all(done) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

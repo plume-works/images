@@ -1,0 +1,94 @@
+import json
+
+from pytest_bdd import given, parsers, scenarios, then, when
+from support import eventually, mise_toml
+
+scenarios('repo_update.feature')
+
+UPDATE = 'repo-update.service'
+TIMER = 'repo-update.timer'
+
+
+def git(workspace, directory: str, *args: str) -> str:
+    identity = ('-c', 'user.name=image-test', '-c', 'user.email=image-test@example.com')
+    return workspace.dev.out('git', '-C', directory, *identity, *args)
+
+
+def head(workspace, directory: str) -> str:
+    return git(workspace, directory, 'rev-parse', 'HEAD')
+
+
+def write(workspace, path: str, content: str) -> None:
+    workspace.dev.run('sh', '-c', 'cat >"$1"', 'sh', path, input=content)
+
+
+def move_plugin(workspace, directory: str, version: str) -> None:
+    manifest = workspace.plugin_manifest.replace(workspace.repo, directory, 1)
+    write(workspace, manifest, json.dumps({'name': 'wanted', 'version': version}))
+
+
+@given("the repository's remote has a commit the main checkout lacks")
+def remote_moves(workspace):
+    git(workspace, workspace.origin, 'commit', '-q', '--allow-empty', '-m', 'new')
+    assert head(workspace, workspace.origin) != head(workspace, workspace.repo)
+
+
+@given(
+    parsers.parse(
+        "the repository's remote has a commit that asks for jq {jq} and moves the plugin to version {version}"
+    )
+)
+def remote_asks_for_more(workspace, jq, version):
+    write(workspace, f'{workspace.origin}/mise.toml', mise_toml(jq))
+    move_plugin(workspace, workspace.origin, version)
+    git(workspace, workspace.origin, 'add', '-A')
+    remote_moves(workspace)
+
+
+@given(
+    parsers.parse('the user has a commit of their own and an uncommitted move of the plugin to version {version}'),
+    target_fixture='user_work',
+)
+def user_works(workspace, version):
+    git(workspace, workspace.repo, 'commit', '-q', '--allow-empty', '-m', 'mine')
+    move_plugin(workspace, workspace.repo, version)
+    work = head(workspace, workspace.repo), git(workspace, workspace.repo, 'diff')
+    assert all(work)
+    return work
+
+
+@when('the repository is updated')
+def update(workspace):
+    workspace.dev.run('systemctl', '--user', 'start', UPDATE, check=False)
+
+
+@then("the main checkout is at the remote's commit")
+def followed(workspace):
+    assert head(workspace, workspace.repo) == head(workspace, workspace.origin)
+
+
+@then("the repository's update has succeeded")
+def update_succeeded(workspace):
+    # A unit that never ran would report success too.
+    assert workspace.user_unit(UPDATE, 'ExecMainStartTimestamp')
+    assert workspace.user_unit(UPDATE, 'Result') == 'success', workspace.journal(UPDATE)
+
+
+@then(parsers.parse('a timer is due to update the repository {minutes:d} minutes after its last update'))
+def timer_due(workspace, minutes):
+    assert workspace.user_unit(TIMER, 'Unit') == UPDATE
+    assert f'OnUnitInactiveUSec={minutes}min ;' in workspace.user_unit(TIMER, 'TimersMonotonic')
+    eventually(
+        10, lambda: workspace.user_unit(TIMER, 'NextElapseUSecMonotonic') != 'infinity', 'the next update is scheduled'
+    )
+
+
+@then(parsers.parse('the update fails, saying "{reason}"'))
+def update_failed(workspace, reason):
+    assert workspace.user_failed(UPDATE)
+    assert reason in workspace.journal(UPDATE)
+
+
+@then("the user's commit and uncommitted change are still there")
+def work_kept(workspace, user_work):
+    assert (head(workspace, workspace.repo), git(workspace, workspace.repo, 'diff')) == user_work
