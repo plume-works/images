@@ -11,3 +11,7 @@ COPY agent-services/agent-services.target opencode/*.service claude/*.service re
 COPY --chmod=0755 agent-services/run-in-tmux claude/claude-pre-approval claude/claude-repo-plugins repo-update/repo-update /usr/local/bin/
 COPY --chmod=0755 claude/claude-bridge-prompt-scrub /usr/local/libexec/
 COPY claude/claude-default-settings.json /usr/local/share/claude-code/default-settings.json
+
+# repo-update fetches behind the user's back, which would let a bare git push --force-with-lease drop a commit the
+# user has never seen.
+RUN git config --system push.useForceIfIncludes true

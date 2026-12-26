@@ -124,3 +124,41 @@ def work_kept(workspace, user_work):
 @then(parsers.parse("the user's file {name} is as it was"))
 def ignored_file_kept(workspace, name):
     assert workspace.dev.out('cat', f'{workspace.repo}/{name}') == 'mine'
+
+
+@given(parsers.parse('the user has amended a commit they had pushed to the branch {branch}'))
+def amended_branch(workspace, branch):
+    git(workspace, workspace.repo, 'switch', '-q', '-c', branch)
+    git(workspace, workspace.repo, 'commit', '-q', '--allow-empty', '-m', 'mine')
+    git(workspace, workspace.repo, 'push', '-q', '-u', 'origin', branch)
+    git(workspace, workspace.repo, 'commit', '-q', '--amend', '--allow-empty', '-m', 'mine, amended')
+
+
+@given(parsers.parse('someone else has pushed a commit to the branch {branch}'), target_fixture='other_commit')
+def other_pushes(workspace, branch):
+    # Without checking the branch out there: git refuses every push to a checked-out branch.
+    commit = git(workspace, workspace.origin, 'commit-tree', f'{branch}^{{tree}}', '-p', branch, '-m', 'theirs')
+    git(workspace, workspace.origin, 'branch', '-f', branch, commit)
+    return commit
+
+
+@given('the repository is updated, which fetches that commit')
+def update_fetches(workspace, other_commit):
+    update(workspace)
+    assert git(workspace, workspace.repo, 'rev-parse', '@{upstream}') == other_commit
+
+
+@when(parsers.parse('the user pushes the branch {branch} with a bare force-with-lease'), target_fixture='push')
+def push_with_lease(workspace, branch):
+    return workspace.dev.run('git', '-C', workspace.repo, 'push', '--force-with-lease', 'origin', branch, check=False)
+
+
+@then('the push is rejected')
+def push_rejected(push):
+    assert push.returncode
+    assert 'rejected' in push.stderr
+
+
+@then(parsers.parse("the remote's branch {branch} still has the other commit"))
+def other_commit_kept(workspace, branch, other_commit):
+    assert git(workspace, workspace.origin, 'rev-parse', branch) == other_commit

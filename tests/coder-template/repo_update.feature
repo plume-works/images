@@ -48,3 +48,12 @@ Feature: Keeping the repository up to date
     When the repository is updated
     Then the update fails, saying "could not fast-forward the main checkout"
     And the user's file .env is as it was
+
+  Scenario: A push with a lease does not drop a commit only the update has fetched
+    Given a workspace of its own handed over to its agent services
+    And the user has amended a commit they had pushed to the branch feature
+    And someone else has pushed a commit to the branch feature
+    And the repository is updated, which fetches that commit
+    When the user pushes the branch feature with a bare force-with-lease
+    Then the push is rejected
+    And the remote's branch feature still has the other commit

@@ -52,8 +52,8 @@ means not granted: nothing already granted is revoked. Claude's onboarding welco
 - **Claude remote control**: grants remote control's one-time consent, so it never waits on that prompt.
 - **Trust workspace**: trusts the cloned repository, so remote control and Claude sessions start in it
   without a prompt, and approves the project MCP servers of every project in the workspace. It also trusts the
-  repository in mise and, at each start, installs the tools its `mise.toml` lists before the agent services
-  start; with it off, run `mise install` in the repository yourself.
+  repository in mise and installs the tools its `mise.toml` lists, at each start before the agent services start, and
+  as it changes; with it off, run `mise install` in the repository yourself.
 
 Remote control sessions run in Claude's auto permission mode.
 
