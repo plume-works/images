@@ -9,6 +9,7 @@ Before=claude-remote-control.service
 [Service]
 Type=oneshot
 # The workspace's start and remote control wait on it, and a oneshot has no start timeout of its own: a stalled
-# download would hold them up, or a timer run never end, for as long as it stalls. Long enough for a large tool.
-TimeoutStartSec=10min
+# download would hold them up, or a timer run never end, for as long as it stalls. The script's own limits add up to
+# less, so that one stalled step leaves the plugins time to install.
+TimeoutStartSec=12min
 ExecStart=/usr/local/bin/repo-update

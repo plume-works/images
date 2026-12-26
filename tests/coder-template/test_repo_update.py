@@ -203,3 +203,39 @@ def user_marks(workspace):
 @then('FETCH_HEAD and ORIG_HEAD are as they were')
 def marks_kept(workspace, marks):
     assert remembered(workspace) == marks
+
+
+HOOK_RAN = '/home/dev/hook-ran'
+
+
+@given('the main checkout has a post-merge hook')
+def merge_hook(workspace):
+    hook = f'{workspace.repo}/.git/hooks/post-merge'
+    write(workspace, hook, f'#!/bin/sh\ntouch {HOOK_RAN}\n')
+    workspace.dev.run('chmod', '+x', hook)
+
+
+@then('the hook has not run')
+def hook_not_run(workspace):
+    assert not workspace.dev.ok('test', '-e', HOOK_RAN)
+
+
+@given("the user's git squashes merges into the branch checked out")
+def squashes(workspace):
+    branch = git(workspace, workspace.repo, 'branch', '--show-current')
+    git(workspace, workspace.repo, 'config', f'branch.{branch}.mergeOptions', '--squash')
+
+
+@given("the repository's remote has a commit with a Git LFS file whose content is missing")
+def remote_adds_lfs_file(workspace):
+    pointer = f'version https://git-lfs.github.com/spec/v1\noid sha256:{"0" * 64}\nsize 4\n'
+    write(workspace, f'{workspace.origin}/.gitattributes', '*.bin filter=lfs diff=lfs merge=lfs -text\n')
+    write(workspace, f'{workspace.origin}/an-ordinary-file', 'new')
+    write(workspace, f'{workspace.origin}/large.bin', pointer)
+    git(workspace, workspace.origin, 'add', '-A')
+    remote_moves(workspace)
+
+
+@then('the main checkout has no uncommitted change')
+def no_change(workspace):
+    assert not git(workspace, workspace.repo, 'status', '--porcelain')

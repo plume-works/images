@@ -18,14 +18,22 @@ def fast_forward(*git: str) -> None:
     # It runs behind the user's back, so whatever their git settings it must never merge, rebase or touch their files,
     # ignored ones included. Not git pull, which cannot be told to leave ignored files alone.
     branch = lines(*git, 'symbolic-ref', 'HEAD')[0]
-    missing = lines(*git, 'rev-list', 'HEAD..@{upstream}')
+    # The first parents only: a commit the user moved to a branch since merged is not one they took back.
+    missing = lines(*git, 'rev-list', '--first-parent', 'HEAD..@{upstream}')
     if not missing:
-        # Even a merge with nothing to do resets the ORIG_HEAD the user may be about to go back to.
         return
     # A branch the user has reset to an earlier commit looks merely behind; only its reflog tells the two apart.
     if set(missing) & set(lines(*git, 'log', '-g', '--format=%H', branch)):
         raise RuntimeError(f'{branch} was moved back from a commit its upstream has; run git pull to follow it again')
-    run(*git, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', '@{upstream}')
+    # The merge would download Git LFS files midway, and leave the checkout half updated if it could not.
+    remote = lines(*git, 'for-each-ref', '--format=%(upstream:remotename)', branch)[0]
+    run('timeout', '2m', *git, 'lfs', 'fetch', remote, missing[0])
+    # The user may be about to go back to the ORIG_HEAD of a command of their own, and even a refused merge resets it.
+    before = subprocess.run((*git, 'rev-parse', '-q', '--verify', 'ORIG_HEAD'), stdout=subprocess.PIPE, text=True).stdout
+    try:
+        run(*git, 'merge', '--ff-only', '--no-squash', '--no-autostash', '--no-overwrite-ignore', '@{upstream}')
+    finally:
+        run(*git, 'update-ref', *(('ORIG_HEAD', before.strip()) if before else ('-d', 'ORIG_HEAD')))
 
 
 def succeeds(what: str, step, *args: str) -> bool:
@@ -42,15 +50,16 @@ def main() -> int:
     if not repo:
         print('error: could not update the repository: REPO_DIR is not set', file=sys.stderr)
         return 1
-    git = ('git', '-C', repo)
+    # No hooks: they would run a commit's code before the user has seen it, trusted workspace or not.
+    git = ('git', '-C', repo, '-c', 'core.hooksPath=/dev/null')
     done = [
         # The user may be about to use the FETCH_HEAD of a fetch of their own.
-        succeeds("fetch the repository's remote", run, *git, 'fetch', '--no-write-fetch-head')
+        succeeds("fetch the repository's remote", run, 'timeout', '2m', *git, 'fetch', '--no-write-fetch-head')
         and succeeds('fast-forward the main checkout', fast_forward, *git)
     ]
     # Installing tools is part of workspace trust (ADR 0025).
     if os.environ.get('CLAUDE_PREAPPROVE_TRUST_WORKSPACE') == 'true':
-        done.append(succeeds("install the repository's tools", run, 'mise', '-C', repo, 'install'))
+        done.append(succeeds("install the repository's tools", run, 'timeout', '5m', 'mise', '-C', repo, 'install'))
     done.append(succeeds("install or update the repository's Claude plugins", run, 'claude-repo-plugins'))
     return 0 if all(done) else 1
 

@@ -79,6 +79,31 @@ Feature: Keeping the repository up to date
   Scenario: The commits git remembers for the user's next command stay the same
     Given a workspace of its own handed over to its agent services
     And the user has fetched the remote's HEAD by name and reset away a commit of their own
+    And the repository's remote has a commit the main checkout lacks
     When the repository is updated
     Then the repository's update has succeeded
+    And the main checkout is at the remote's commit
     And FETCH_HEAD and ORIG_HEAD are as they were
+
+  Scenario: An update runs no git hooks
+    Given a workspace of its own handed over to its agent services
+    And the main checkout has a post-merge hook
+    And the repository's remote has a commit the main checkout lacks
+    When the repository is updated
+    Then the main checkout is at the remote's commit
+    And the hook has not run
+
+  Scenario: An update moves the branch even where the user's git would squash
+    Given a workspace of its own handed over to its agent services
+    And the user's git squashes merges into the branch checked out
+    And the repository's remote has a commit that moves the plugin to version 1.0.1
+    When the repository is updated
+    Then the main checkout is at the remote's commit
+    And the main checkout has no uncommitted change
+
+  Scenario: A commit whose Git LFS file cannot be downloaded changes nothing
+    Given a workspace of its own handed over to its agent services
+    And the repository's remote has a commit with a Git LFS file whose content is missing
+    When the repository is updated
+    Then the update fails, saying "could not fast-forward the main checkout"
+    And the main checkout has no uncommitted change
