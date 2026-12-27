@@ -8,7 +8,8 @@
 		"source=dc-${devcontainerId}-containerd,target=/var/lib/containerd,type=volume",
 		"source=dc-${devcontainerId}-home,target=/home/dev,type=volume"
 	],
-	"postCreateCommand": "CLAUDE_INSTALL_REPO_PLUGINS=true REPO_DIR=${containerWorkspaceFolder} python3 images/coder-template/claude/claude-repo-plugins",
+	// The pinned image does not run the start hook yet: drop the mise run once the pin moves to one that does (ADR 0028).
+	"postCreateCommand": "mise run pluwe-image-on-start && CLAUDE_INSTALL_REPO_PLUGINS=true REPO_DIR=${containerWorkspaceFolder} python3 images/coder-template/claude/claude-repo-plugins",
 
 	// The image's metadata already sets the remote user (dev) and installs the Claude Code extension.
 	"customizations": {
