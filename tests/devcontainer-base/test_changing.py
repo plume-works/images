@@ -1,3 +1,4 @@
+import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
 scenarios('changing.feature')
@@ -13,6 +14,35 @@ def opened_and_stopped(repo, version):
     assert repo.out('jq', '--version') == f'jq-{version}'
     repo.container.stop()
     return repo.container.name
+
+
+@given('its start hook counts its runs')
+def counting_hook(repo):
+    repo.give_start_hook('echo ran >>~/start-hook-runs')
+
+
+@given('its start hook fails')
+def failing_hook(repo):
+    repo.give_start_hook('echo the hook ran; false')
+
+
+@when('it is opened, its dev container stopped, and it is opened again')
+def opened_twice(repo):
+    repo.up()
+    repo.container.stop()
+    repo.up()
+
+
+@then(parsers.parse('its start hook has run {times:d} times'))
+def hook_runs(repo, times):
+    assert repo.out('cat', '/home/dev/start-hook-runs').splitlines() == ['ran'] * times
+
+
+@then('opening it fails')
+def opening_fails(repo):
+    # The hook's own output, so that no other failure passes for it.
+    with pytest.raises(AssertionError, match='the hook ran'):
+        repo.up()
 
 
 @given("it was opened and a file written to the user's home")

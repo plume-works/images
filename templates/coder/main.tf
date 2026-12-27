@@ -77,7 +77,7 @@ data "coder_parameter" "claude_trust_workspace" {
   name         = "claude_trust_workspace"
   order        = 4
   display_name = "Trust workspace"
-  description  = "Workspace-wide (the workspace is the sandbox): trust the cloned repository in Claude and mise, approve every project's MCP servers, and install the tools its mise.toml lists, at each start and as it changes. Switch off for really untrusted code."
+  description  = "Workspace-wide (the workspace is the sandbox): trust the cloned repository in Claude and mise, approve every project's MCP servers, install the tools its mise.toml lists, at each start and as it changes, and run its start hook (the mise task pluwe-image-on-start) at each start. Switch off for really untrusted code."
   type         = "bool"
   default      = "true"
   mutable      = false

@@ -1,3 +1,4 @@
+import json
 import re
 import subprocess
 import time
@@ -161,6 +162,11 @@ def eventually(seconds: float, condition: Callable[[], object], what: str) -> No
 
 def home(system: Container, user: str) -> str:
     return system.out('getent', 'passwd', user).split(':')[5]
+
+
+def start_hook(command: str) -> str:
+    """The part of a repository's mise.toml that gives it a start hook."""
+    return f'[tasks.pluwe-image-on-start]\nrun = {json.dumps(command)}\n'
 
 
 def mise_toml(jq: str) -> str:

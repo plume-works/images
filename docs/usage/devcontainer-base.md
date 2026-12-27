@@ -44,6 +44,21 @@ In privileged mode (the image test brings this one up):
 `${devcontainerId}` is stable for a workspace folder, so the volumes survive "Rebuild Container". Never share the
 Docker volumes between two containers.
 
+## Preparing the dev container for your repository
+
+Give the repository a start hook, the mise task `pluwe-image-on-start`, in its `mise.toml` or as an executable file
+`mise-tasks/pluwe-image-on-start`:
+
+```toml
+[tasks.pluwe-image-on-start]
+run = "uv run pre-commit install"
+```
+
+It runs as `dev` at every start, after `mise install`, so make it safe to repeat; it can use `sudo`. On the first start
+it runs after your own `postCreateCommand`. If it fails, your own `postStartCommand` and `postAttachCommand` do not run.
+[Coder workspaces](../../templates/coder/README.md) run the same hook; CI does not
+([ADR 0028](../adr/0028-one-start-hook-per-repository.md)).
+
 ## Adding your own tooling
 
 Use Features or your own Dockerfile on top. Things to know:

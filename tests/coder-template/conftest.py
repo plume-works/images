@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from pytest_bdd import given, parsers, then
-from support import SYSTEM, Container, container, eventually, image, mise_toml, sh
+from support import SYSTEM, Container, container, eventually, image, mise_toml, sh, start_hook
 
 ORIGIN = '/home/dev/origin'
 REPO = '/home/dev/repo'
@@ -171,6 +171,7 @@ def handed_over(
     plugins: bool = True,
     settings: dict = REPO_SETTINGS,
     tools: str | None = None,
+    hook: str | None = None,
     branch: str = '',
     dotfiles: bool = False,
     secrets: dict[str, str] | None = None,
@@ -188,11 +189,8 @@ def handed_over(
         'OPENCODE_PASSWORD': PASSWORD,
         'CLAUDE_CODE_OAUTH_TOKEN': OAUTH_TOKEN,
     } | (secrets or {})
-    repo = (
-        REPO_FILES
-        | {'.claude/settings.json': json.dumps(settings)}
-        | ({'mise.toml': mise_toml(tools)} if tools else {})
-    )
+    mise = (mise_toml(tools) if tools else '') + (start_hook(hook) if hook else '')
+    repo = REPO_FILES | {'.claude/settings.json': json.dumps(settings)} | ({'mise.toml': mise} if mise else {})
     home = {f'origin/{name}': content for name, content in repo.items()}
     home['start-dir/subprocess.py'] = SHADOW
     links = {}
@@ -291,6 +289,13 @@ def target_active(workspace):
 def startup_succeeded(workspace):
     status, log = workspace.startup()
     assert status == 0, log
+
+
+@then(parsers.parse('the startup script failed, saying "{reason}"'))
+def startup_failed(workspace, reason):
+    status, log = workspace.startup()
+    assert status, log
+    assert reason in log
 
 
 def has_jq(workspace, version) -> bool:

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from pytest_bdd import given, parsers, then
-from support import Container, diagnosed, image, live, mise_toml, sh, system_state
+from support import Container, diagnosed, image, live, mise_toml, sh, start_hook, system_state
 
 # renovate: datasource=npm depName=@devcontainers/cli
 DEVCONTAINER_CLI_VERSION = '0.93.0'
@@ -64,6 +64,9 @@ class DevContainer:
 
     def ask_for_jq(self, version: str) -> None:
         (self.folder / 'mise.toml').write_text(mise_toml(version))
+
+    def give_start_hook(self, command: str) -> None:
+        (self.folder / 'mise.toml').write_text(start_hook(command))
 
     def read_configuration(self) -> dict:
         args = ('--workspace-folder', str(self.folder), '--include-merged-configuration')
