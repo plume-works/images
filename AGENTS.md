@@ -57,6 +57,13 @@ Delete superseded ADRs in the same PR that introduces replacement. List old deci
 
 @docs/agents/domain.md
 
+## Shared decisions
+
+Before a design, tooling, or configuration decision, run
+`/agentdev-iwe:shared-knowledge-base`. It reads the decisions that several repositories share. An
+accepted shared decision takes precedence over a decision of this repository, unless this
+repository records an explicit exception.
+
 ## Reviews
 
 Log every finding a reviewer dismissed, and end the task with a report of them for a human to review.
