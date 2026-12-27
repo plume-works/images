@@ -24,6 +24,12 @@ name cloned into `/home/dev/<repository>`, at the branch you name or else its de
   `/home/dev/<repository>` is pulled, then the tools it asks for are installed, and its Claude plugins installed and
   updated (as far as the choices below allow). The pull is fast-forward only, so your own commits, uncommitted changes
   and ignored files are never merged, rebased or overwritten.
+- **The repository's own setup**: with **Trust workspace** on, its start hook, the mise task `pluwe-image-on-start`,
+  runs as `dev` (who can use `sudo`) at each start, after its tools are installed and before the agent services start,
+  with your Coder secrets in its environment. The agent services wait until it ends. If it fails, they start anyway and the startup script's log says
+  so. It does not run again when a pull changes it: run `mise run pluwe-image-on-start` yourself, or restart.
+  Define it in the repository's `mise.toml`, or as a script in any language: an executable file
+  `mise-tasks/pluwe-image-on-start`.
 - A Docker engine of your own inside the workspace.
 - Git commits under the full name (or, if it has none, the username) and email of your Coder account.
 
@@ -53,7 +59,8 @@ means not granted: nothing already granted is revoked. Claude's onboarding welco
 - **Trust workspace**: trusts the cloned repository, so remote control and Claude sessions start in it
   without a prompt, and approves the project MCP servers of every project in the workspace. It also trusts the
   repository in mise and installs the tools its `mise.toml` lists, at each start before the agent services start, and
-  as it changes; with it off, run `mise install` in the repository yourself.
+  as it changes, and runs its start hook at each start; with it off, run `mise install` and
+  `mise run pluwe-image-on-start` in the repository yourself.
 
 Remote control sessions run in Claude's auto permission mode.
 

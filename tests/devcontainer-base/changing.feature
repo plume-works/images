@@ -8,6 +8,17 @@ Feature: Changing a dev container
     Then it has the same dev container
     And it gets jq 1.8.0
 
+  Scenario: The start hook runs at every start
+    Given a repository that uses the usage doc's snippet
+    And its start hook counts its runs
+    When it is opened, its dev container stopped, and it is opened again
+    Then its start hook has run 2 times
+
+  Scenario: A failing start hook is reported
+    Given a repository that uses the usage doc's snippet
+    And its start hook fails
+    Then opening it fails
+
   Scenario: Home survives a rebuild
     Given a repository that uses the usage doc's snippet
     And it was opened and a file written to the user's home

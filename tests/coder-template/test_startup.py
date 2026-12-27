@@ -31,13 +31,6 @@ def target_inactive(workspace):
     assert not workspace.user_active('agent-services.target')
 
 
-@then(parsers.parse('the startup script failed, saying "{reason}"'))
-def startup_failed(workspace, reason):
-    status, log = workspace.startup()
-    assert status, log
-    assert reason in log
-
-
 @given('its repository is not cloned')
 def not_cloned(workspace):
     assert not workspace.dev.ok('test', '-e', workspace.repo)
