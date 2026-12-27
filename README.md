@@ -54,29 +54,23 @@ The image tests run against the local `:ci` images, on two workers (`-n 2`) as i
 The devcontainer base image's tests bring the image up from the privileged-mode snippet in
 [docs/usage/devcontainer-base.md](docs/usage/devcontainer-base.md), so that snippet is tested documentation.
 
-**The Coder template needs a manual check** before merging a change to it or its image, because CI has neither
-Coder nor sysbox. Push the template under a scratch name, create a workspace from a repository you can push to,
-and check:
+**The Coder template needs a check on a real Coder deployment** before merging a change to it or its image, because
+CI has neither Coder nor sysbox. Signed in with the `coder` CLI, with a GitHub token among your Coder secrets, run:
 
-1. The build log shows the container created with runtime `sysbox-runc`; the agent connects, and the startup
-   script finishes. `systemctl --user status agent-services.target opencode claude-remote-control` shows the
-   target active.
-2. A secret reaches a service: define a Coder secret (say `PROBE_SECRET`), restart the workspace, and
-   `systemctl --user show-environment | grep PROBE_SECRET` and
-   `tr '\0' '\n' < /proc/$(systemctl --user show -p MainPID --value opencode)/environ | grep PROBE_SECRET` both
-   find it.
-3. `git commit` shows your Coder full name (or your username, if the account has no full name) and email;
-   `git push` works with only the `GITHUB_TOKEN` secret.
-4. A killed service restarts: `systemctl --user kill -s KILL opencode`, then within seconds it is active again
-   with a new PID, `tmux -L opencode attach -r` shows the server, and the OpenCode button works (after
-   `OPENCODE_PASSWORD`).
-5. VS Code Desktop and code-server open the repository.
-6. Home survives a rebuild: write a file in `~`, stop and start the workspace (or update it to a new template
-   version), and the file is still there, while a `docker pull`ed image is gone
-   ([ADR 0014](docs/adr/0014-no-engine-storage-volumes.md)).
-7. Stopping the workspace finishes within the 60-second grace period, without Docker killing the container.
-8. A running workspace comes back after the Docker host reboots (or `sudo systemctl restart docker` on it): the
-   agent reconnects and the agent services are active again.
+```sh
+uv run scripts/check_coder_template.py https://github.com/<owner>/<repository you can push to>.git
+```
+
+It updates a workspace of its own from the active version of the `plume-works` template to this checkout's, checks it,
+and deletes it; the `plume-works` template and other workspaces are not touched. `--keep` leaves the workspace for
+looking into a failure. To check an image change, first point `main.tf` at the pull request's `pr-N` image.
+
+Check by hand what the script cannot:
+
+1. The OpenCode button opens its web UI, and VS Code Desktop opens the repository.
+2. After a `/login` in `claude`, Claude remote control connects.
+3. A running workspace comes back after the Docker host reboots (or `sudo systemctl restart docker` on it, which
+   interrupts every workspace there): the agent reconnects and the agent services are active again.
 
 ### Linting
 
