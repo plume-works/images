@@ -51,3 +51,7 @@ _Avoid_: Managed settings, baked-in settings
 **Image test**:
 A check that a built image keeps a promise made to its users.
 _Avoid_: Smoke test
+
+**Template test**:
+A check, on a real Coder deployment, that a workspace of the Coder template keeps a promise made to its users.
+_Avoid_: Rollout check, end-to-end test

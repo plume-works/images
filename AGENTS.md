@@ -22,7 +22,7 @@ Handle bad input without crashing: print an error naming what could not be done,
 
 ## Tests
 
-Write tests in Python with pytest; they may use the packages of the `test` dependency group. Image tests are Gherkin features ([ADR 0027](docs/adr/0027-image-tests-are-gherkin-features.md)): a scenario states a promise in `GLOSSARY.md` terms, its steps hold the commands, and it passes on its own and in any order, which no run checks. Scenarios that only observe may share a container; one that changes what another could see gets its own.
+Write tests in Python with pytest; they may use the packages of the `test` dependency group. Image tests and template tests are Gherkin features ([ADR 0027](docs/adr/0027-image-tests-are-gherkin-features.md)): a scenario states a promise in `GLOSSARY.md` terms, its steps hold the commands, and it passes on its own and in any order, which no run checks. Scenarios that only observe may share a container or workspace; one that changes what another could see gets its own.
 
 The feature's text is what is checked:
 

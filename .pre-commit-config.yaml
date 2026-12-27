@@ -67,7 +67,7 @@ repos:
         name: script tests
         entry: uv run pytest tests/scripts tests/test_step_sentences.py
         language: system
-        files: ^(\.github/scripts|tests)/.+\.py$
+        files: ^(\.github/scripts|tests|templates/tests)/.+\.py$
         pass_filenames: false
 
       - id: actionlint
