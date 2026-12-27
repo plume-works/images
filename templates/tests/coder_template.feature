@@ -16,7 +16,7 @@ Feature: The Coder template on a real Coder deployment
     Given a workspace updated to this checkout's template from the live version
     Then code-server answers
 
-  Scenario: Only home survives an update of the template
+  Scenario: Home survives an update of the template, and Docker images do not
     Given a workspace updated to this checkout's template from the live version
     And before the update, it had a file in home and a Docker image
     Then the file is still there
@@ -38,6 +38,7 @@ Feature: The Coder template on a real Coder deployment
 
   Scenario: Git needs no sign-in beyond the user's token
     Given a workspace updated to this checkout's template from the live version
+    And its repository is on GitHub
     And its user has a GitHub token among their Coder secrets, and has not signed in to GitHub otherwise
     Then a branch can be pushed to the repository, and deleted again
 

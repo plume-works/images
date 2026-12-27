@@ -19,7 +19,7 @@ SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 def pytest_addoption(parser):
     group = parser.getgroup('Coder template')
-    group.addoption('--repo-url', help='HTTPS URL of a repository you can push to: workspaces clone it')
+    group.addoption('--repo-url', help='HTTPS URL of a GitHub repository you can push to: workspaces clone it')
     group.addoption(
         '--template-variable',
         action='append',

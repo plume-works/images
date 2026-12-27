@@ -32,7 +32,6 @@ def startup_succeeded(workspace):
     assert workspace.agent()['lifecycle_state'] == 'ready', workspace.out('tail -20 /tmp/coder-startup-script.log')
 
 
-@given('the agent services are started')
 @then('the agent services are started')
 def agent_services_started(workspace):
     for unit in ('agent-services.target', OPENCODE):
@@ -102,6 +101,11 @@ def commit_identity(workspace, account):
     assert workspace.out(f"git show -s --format='%an <%ae>|%cn <%ce>' {commit}").split('|') == [expected, expected]
 
 
+@given('its repository is on GitHub')
+def on_github(workspace):
+    assert workspace.out('git remote get-url origin').startswith('https://github.com/')
+
+
 @given('its user has a GitHub token among their Coder secrets, and has not signed in to GitHub otherwise')
 def only_the_token(workspace, secrets):
     assert secrets & {'GITHUB_TOKEN', 'GH_TOKEN'}
@@ -110,9 +114,11 @@ def only_the_token(workspace, secrets):
 
 @then('a branch can be pushed to the repository, and deleted again')
 def push(workspace):
-    delete = f'git push -q origin --delete {workspace.name}'
+    # Without GIT_ASKPASS, through which the Coder agent offers the sign-in to GitHub linked to the Coder account.
+    push = 'GIT_ASKPASS= GIT_TERMINAL_PROMPT=0 git push -q origin'
+    delete = f'{push} --delete {workspace.name}'
     try:
-        workspace.out(f'git push -q origin HEAD:refs/heads/{workspace.name}')
+        workspace.out(f'{push} HEAD:refs/heads/{workspace.name}')
     except BaseException:
         # It may have reached the remote all the same.
         workspace.out(f'{delete} || true')
@@ -128,7 +134,7 @@ def server_answers(server):
 @when("OpenCode's server is killed", target_fixture='killed')
 def kill_server(workspace, server):
     unit = workspace.user_unit(OPENCODE, 'MainPID')
-    workspace.out(f'systemctl --user kill -s KILL {OPENCODE}')
+    workspace.out(f'kill -KILL {server}')
     return unit
 
 
