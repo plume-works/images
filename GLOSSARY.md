@@ -33,8 +33,12 @@ A long-running app (such as OpenCode's server or Claude remote control) that the
 _Avoid_: User service, background agent
 
 **Workspace trust**:
-The Coder template's choice to treat the workspace as the sandbox and trust its cloned repository: Claude Code trusts it, and mise installs the tools its mise.toml lists.
+The Coder template's choice to treat the workspace as the sandbox and trust its cloned repository: Claude Code trusts it, mise installs the tools its mise.toml lists, and its start hook runs.
 _Avoid_: Claude trust, trusted checkout
+
+**Start hook**:
+The one task a repository may define to prepare a workspace or dev container for its own work, run in the checkout at every start once the repository's tools are installed; in a workspace, only under workspace trust. CI jobs and plain containers never run it.
+_Avoid_: Setup script, init hook, lifecycle hook
 
 **Claude pre-approval**:
 Answering Claude Code's first-run questions for the workspace user before Claude Code asks them: its onboarding.

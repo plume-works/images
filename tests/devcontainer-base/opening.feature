@@ -9,7 +9,7 @@ Feature: Opening a repository in the devcontainer base image
         "remoteUser": "dev",
         "overrideCommand": false,
         "onCreateCommand": "mise install",
-        "postStartCommand": "mise install",
+        "postStartCommand": "mise install && if mise tasks info pluwe-image-on-start >/dev/null 2>&1; then mise run pluwe-image-on-start; fi",
         "customizations": {"vscode": {"extensions": ["anthropic.claude-code"]}}
       }]
       """

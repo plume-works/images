@@ -7,6 +7,8 @@ import os
 import subprocess
 import sys
 
+START_HOOK = 'pluwe-image-on-start'
+
 
 def succeeds(*command: str, cwd: str | None = None) -> bool:
     try:
@@ -36,6 +38,20 @@ def prepare_repository() -> bool:
     return True
 
 
+def run_start_hook() -> bool:
+    repo = os.environ['REPO_DIR']
+    if os.environ['CLAUDE_PREAPPROVE_TRUST_WORKSPACE'] != 'true':
+        return True
+    # mise run fails the same way for a missing task as for a failing one.
+    if subprocess.run(('mise', 'tasks', 'info', START_HOOK), check=False, cwd=repo, capture_output=True).returncode:
+        return True
+    if not succeeds('mise', 'run', START_HOOK, cwd=repo):
+        error(f"{repo}'s start hook failed (see its output above).")
+        error(f'starting the agent services anyway; run mise run {START_HOOK} in {repo} from a terminal.')
+        return False
+    return True
+
+
 def hand_off() -> bool:
     # The whole environment, not a named list, so that a new Coder secret never needs a template change (ADR 0002).
     # systemctl refuses them all if one name is not a valid variable name.
@@ -50,9 +66,9 @@ def hand_off() -> bool:
 
 
 def main() -> int:
-    # The repository's tools are installed before the hand-off, so the agent services start with them. A failure does
-    # not stop the hand-off, but still makes Coder show the startup script as failed.
-    prepared = prepare_repository()
+    # The repository is prepared before the hand-off, so the agent services start with its tools and setup in place. A
+    # failure does not stop the hand-off, but still makes Coder show the startup script as failed.
+    prepared = prepare_repository() and run_start_hook()
     return 0 if hand_off() and prepared else 1
 
 
