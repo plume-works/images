@@ -2,6 +2,7 @@ import json
 import signal
 import tempfile
 import uuid
+import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -36,20 +37,32 @@ def pytest_configure(config):
 
 
 def coder(*args: str) -> str:
-    return sh('coder', *args, timeout=900).stdout
+    # In a session of its own: the CLI cancels the build it follows on a Ctrl-C at the terminal, a cleanup's too.
+    return sh('coder', *args, timeout=900, start_new_session=True).stdout
 
 
 def coder_json(*args: str):
     return json.loads(coder(*args, '-o', 'json'))
 
 
+def wait_for_builds(workspace: str) -> None:
+    """Waits until no build of the workspace is active, as after an interrupted command: Coder refuses another."""
+
+    def idle() -> bool:
+        found = coder_json('list', '--search', f'name:{workspace}') or []
+        return all(w['latest_build']['job']['status'] not in ('pending', 'running', 'canceling') for w in found)
+
+    eventually(900, idle, f'the last build of {workspace} ends')
+
+
 @dataclass(frozen=True)
 class Workspace:
     name: str
-    # What the updated workspace held before its update: the content of a file in home, and the Docker images' IDs.
     file: str = '/home/dev/template-test-kept'
+    image: str = 'template-test'
+    # What the updated workspace held before its update: the content of the file, and the ID of the Docker image.
     content_before: str = ''
-    images_before: str = ''
+    image_before: str = ''
 
     def build(self) -> dict:
         (found,) = coder_json('list', '--search', f'name:{self.name}')
@@ -81,21 +94,27 @@ class Workspace:
         started, completed = (datetime.fromisoformat(job[key]) for key in ('started_at', 'completed_at'))
         return (completed - started).total_seconds()
 
+    def start(self) -> None:
+        coder('start', self.name, '-y')
+        self.wait_until_started()
+
     def user_unit(self, unit: str, prop: str) -> str:
         return self.out(f'systemctl --user show -p {prop} --value {unit}')
 
 
 @contextmanager
-def deleted_after(request, *delete: str) -> Iterator[None]:
+def deleted_after(request, *delete: str, workspace: str = '') -> Iterator[None]:
     try:
         yield
     finally:
         if request.config.getoption('keep'):
-            print(f'kept; to delete: coder {" ".join(delete)}')
+            # A warning is shown after a passed test too, and by xdist.
+            warnings.warn(f'kept; to delete it: coder {" ".join(delete)}', stacklevel=1)
         else:
-            # The coder command inherits this, so a second Ctrl-C does not stop it either.
             before = {number: signal.signal(number, signal.SIG_IGN) for number in SIGNALS}
             try:
+                if workspace:
+                    wait_for_builds(workspace)
                 coder(*delete)
             finally:
                 for number, handler in before.items():
@@ -121,7 +140,7 @@ def created(request, template: str, version: str) -> Iterator[Workspace]:
     workspace = Workspace(f'template-test-{uuid.uuid4().hex[:8]}')
     repo = f'repo_url={request.config.getoption("repo_url")}'
     options = ('--template-version', version, '--parameter', repo, '--use-parameter-defaults', '-y')
-    with deleted_after(request, 'delete', workspace.name, '-y'):
+    with deleted_after(request, 'delete', workspace.name, '-y', workspace=workspace.name):
         coder('create', workspace.name, '-t', template, *options)
         workspace.wait_until_started()
         yield workspace
@@ -130,11 +149,13 @@ def created(request, template: str, version: str) -> Iterator[Workspace]:
 @pytest.fixture(scope='session')
 def updated_workspace(request, template) -> Iterator[Workspace]:
     with created(request, template, 'live') as workspace:
-        workspace.out(f'echo kept >{workspace.file} && docker pull -q hello-world')
-        content, images = workspace.out(f'cat {workspace.file}'), workspace.out('docker images -q')
+        workspace.out(f'echo kept >{workspace.file}')
+        # Under a name of the tests' own: the repository's start hook may pull images too.
+        workspace.out(f'docker pull -q hello-world && docker tag hello-world {workspace.image}')
+        content, image = workspace.out(f'cat {workspace.file}'), workspace.out(f'docker images -q {workspace.image}')
         coder('update', workspace.name, '--use-parameter-defaults')
         workspace.wait_until_started()
-        yield replace(workspace, content_before=content, images_before=images)
+        yield replace(workspace, content_before=content, image_before=image)
 
 
 @pytest.fixture

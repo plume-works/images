@@ -6,14 +6,15 @@ scenarios('coder_template.feature')
 
 OPENCODE = 'opencode.service'
 REPO_UPDATE = 'repo-update.service'
+SHUT_DOWN = '/home/dev/template-test-shut-down'
 RETRY = '--retry 30 --retry-delay 2 --retry-all-errors'
 
 
 @pytest.fixture
 def server(workspace):
-    """The PID of the unit OpenCode's server runs in, once the server answers."""
+    """The PID of OpenCode's server, once it answers: the process in its tmux pane, not the unit's own."""
     workspace.out(f'curl -fsS -o /dev/null {RETRY} localhost:4096')
-    return workspace.user_unit(OPENCODE, 'MainPID')
+    return workspace.out("tmux -L opencode display-message -p -t opencode '#{pane_pid}'")
 
 
 @given("a workspace updated to this checkout's template from the live version", target_fixture='workspace')
@@ -61,7 +62,7 @@ def code_server_answers(workspace):
 @given('before the update, it had a file in home and a Docker image')
 def had_file_and_image(workspace):
     assert workspace.content_before
-    assert workspace.images_before
+    assert workspace.image_before
 
 
 @then('the file is still there')
@@ -71,7 +72,7 @@ def file_kept(workspace):
 
 @then('the Docker image is gone')
 def image_gone(workspace):
-    assert not workspace.out('docker images -q')
+    assert not workspace.out(f'docker images -q {workspace.image}')
 
 
 @then("its container's runtime is sysbox")
@@ -104,7 +105,7 @@ def commit_identity(workspace, account):
 @given('its user has a GitHub token among their Coder secrets, and has not signed in to GitHub otherwise')
 def only_the_token(workspace, secrets):
     assert secrets & {'GITHUB_TOKEN', 'GH_TOKEN'}
-    workspace.out('! ls ~/.git-credentials ~/.config/gh/hosts.yml ~/.ssh/id_*')
+    workspace.out('! ls -d ~/.git-credentials ~/.config/gh/hosts.yml ~/.ssh/id_* 2>/dev/null | grep .')
 
 
 @then('a branch can be pushed to the repository, and deleted again')
@@ -121,13 +122,14 @@ def push(workspace):
 
 @given("OpenCode's server answers")
 def server_answers(server):
-    assert server != '0'
+    assert server
 
 
 @when("OpenCode's server is killed", target_fixture='killed')
 def kill_server(workspace, server):
+    unit = workspace.user_unit(OPENCODE, 'MainPID')
     workspace.out(f'systemctl --user kill -s KILL {OPENCODE}')
-    return server
+    return unit
 
 
 @then('a new OpenCode server answers')
@@ -136,9 +138,25 @@ def new_server_answers(workspace, killed):
     workspace.out(f'curl -fsS -o /dev/null {RETRY} localhost:4096')
 
 
-@when('the workspace is stopped', target_fixture='stop_seconds')
-def stopped(workspace):
-    return workspace.stop()
+@given(parsers.parse('it runs a system service that takes {seconds:d} seconds to shut down'))
+def slow_service(workspace, seconds):
+    stop = f'ExecStop=/bin/sh -c "sleep {seconds}; touch {SHUT_DOWN}"'
+    # Not a service of the user's: Ubuntu gives those 5 seconds between them.
+    workspace.out(f"sudo systemd-run --unit=template-test -p '{stop}' sleep infinity")
+    workspace.out('systemctl is-active template-test')
+    workspace.out(f'! ls {SHUT_DOWN}')
+
+
+@when('the workspace is stopped, and started again', target_fixture='stop_seconds')
+def restarted(workspace):
+    seconds = workspace.stop()
+    workspace.start()
+    return seconds
+
+
+@then('the service had shut down completely')
+def shut_down(workspace):
+    workspace.out(f'ls {SHUT_DOWN}')
 
 
 @then(parsers.parse('the stop took less than {seconds:d} seconds, after which Docker would have killed the container'))

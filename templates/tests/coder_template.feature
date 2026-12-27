@@ -29,6 +29,7 @@ Feature: The Coder template on a real Coder deployment
   Scenario: Coder secrets reach OpenCode's server
     Given a workspace updated to this checkout's template from the live version
     And its user has defined Coder secrets
+    And OpenCode's server answers
     Then OpenCode's server has every one of them
 
   Scenario: Commits carry the name and email of the Coder account
@@ -48,6 +49,7 @@ Feature: The Coder template on a real Coder deployment
 
   Scenario: Stopping a workspace leaves its container time to shut down
     Given a workspace of its own on this checkout's template
-    And the agent services are started
-    When the workspace is stopped
-    Then the stop took less than 60 seconds, after which Docker would have killed the container
+    And it runs a system service that takes 5 seconds to shut down
+    When the workspace is stopped, and started again
+    Then the service had shut down completely
+    And the stop took less than 60 seconds, after which Docker would have killed the container
