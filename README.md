@@ -54,19 +54,21 @@ The image tests run against the local `:ci` images, on two workers (`-n 2`) as i
 The devcontainer base image's tests bring the image up from the privileged-mode snippet in
 [docs/usage/devcontainer-base.md](docs/usage/devcontainer-base.md), so that snippet is tested documentation.
 
-**The Coder template needs a check on a real Coder deployment** before merging a change to it or its image, because
-CI has neither Coder nor sysbox. Signed in with the `coder` CLI, with a GitHub token among your Coder secrets, run:
+**The template tests need a real Coder deployment**, so CI, which has neither Coder nor sysbox, does not run them. Run
+them before merging a change to the Coder template or its image, signed in with the `coder` CLI and with a GitHub token
+among your Coder secrets:
 
 ```sh
-uv run scripts/check_coder_template.py https://github.com/<owner>/<repository you can push to>.git
+uv run pytest templates/tests --repo-url https://github.com/<owner>/<repository you can push to>.git
 ```
 
-It updates a workspace of its own from the active version of the `plume-works` template to this checkout's, checks it,
-and deletes it; the `plume-works` template and other workspaces are not touched. `--keep` leaves the workspace for
-looking into a failure. If `plume-works` was pushed with template variables, pass them with `--variable`. To check an
-image change, first point `main.tf` at the pull request's `pr-N` image.
+They make a template and workspaces of their own and delete them at the end; the `plume-works` template and other
+workspaces are not touched. Their promises are in
+[`coder_template.feature`](templates/tests/coder_template.feature). `--keep` leaves the workspaces for looking into a
+failure. If `plume-works` was pushed with template variables, pass them with `--template-variable`. To test an image
+change, first point `main.tf` at the pull request's `pr-N` image.
 
-Check by hand what the script cannot:
+Check by hand what they cannot:
 
 1. The OpenCode button opens its web UI, and VS Code Desktop and code-server open the repository.
 2. After a `/login` in `claude`, Claude remote control connects.

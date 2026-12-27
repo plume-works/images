@@ -2,7 +2,7 @@ import ast
 import re
 from pathlib import Path
 
-HERE = Path(__file__).parent
+ROOT = Path(__file__).parents[1]
 
 
 def fixed_values(source: str) -> list[str]:
@@ -19,8 +19,12 @@ def fixed_values(source: str) -> list[str]:
 
 
 def test_a_number_in_a_step_is_a_parameter():
-    steps = {path: fixed_values(path.read_text()) for path in HERE.rglob('*.py')}
-    assert not {str(path.relative_to(HERE)): found for path, found in steps.items() if found}
+    steps = {
+        path: fixed_values(path.read_text())
+        for tests in ('tests', 'templates/tests')
+        for path in (ROOT / tests).rglob('*.py')
+    }
+    assert not {str(path.relative_to(ROOT)): found for path, found in steps.items() if found}
 
 
 def test_a_number_in_fixed_text_is_found():

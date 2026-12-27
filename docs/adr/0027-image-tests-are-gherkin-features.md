@@ -13,6 +13,9 @@ Scenarios that only observe may share a running container, because
 starting systemd is slow; a scenario that changes what another could see gets its own. One run of an image's
 tests then reports every broken promise of that image, not only the first.
 
+Template tests follow the same rules for the Coder template's promises. They need a real Coder deployment, so people run
+them before merging a change, and CI does not.
+
 ## Considered Options
 
 - Shell scripts, one per image: nothing to install, but the promises were buried in the commands, each check
