@@ -28,6 +28,8 @@ name cloned into `/home/dev/<repository>`, at the branch you name or else its de
   runs as `dev` (who can use `sudo`) at each start, after its tools are installed and before the agent services start,
   with your Coder secrets in its environment. The agent services wait until it ends. If it fails, they start anyway and the startup script's log says
   so. It does not run again when a pull changes it: run `mise run pluwe-image-on-start` yourself, or restart.
+  Define it in the repository's `mise.toml`, or as a script in any language: an executable file
+  `mise-tasks/pluwe-image-on-start`.
 - A Docker engine of your own inside the workspace.
 - Git commits under the full name (or, if it has none, the username) and email of your Coder account.
 

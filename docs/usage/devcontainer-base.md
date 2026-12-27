@@ -46,8 +46,8 @@ Docker volumes between two containers.
 
 ## Preparing the dev container for your repository
 
-Give the repository a start hook, the mise task `pluwe-image-on-start`, in its `mise.toml` or as an executable file
-`mise-tasks/pluwe-image-on-start`:
+Give the repository a start hook, the mise task `pluwe-image-on-start`, in its `mise.toml`, or as a script in any
+language: an executable file `mise-tasks/pluwe-image-on-start`. In `mise.toml`:
 
 ```toml
 [tasks.pluwe-image-on-start]
