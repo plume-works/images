@@ -63,7 +63,8 @@ uv run scripts/check_coder_template.py https://github.com/<owner>/<repository yo
 
 It updates a workspace of its own from the active version of the `plume-works` template to this checkout's, checks it,
 and deletes it; the `plume-works` template and other workspaces are not touched. `--keep` leaves the workspace for
-looking into a failure. If `plume-works` was pushed with template variables, pass them with `--variable`. To check an image change, first point `main.tf` at the pull request's `pr-N` image.
+looking into a failure. If `plume-works` was pushed with template variables, pass them with `--variable`. To check an
+image change, first point `main.tf` at the pull request's `pr-N` image.
 
 Check by hand what the script cannot:
 
