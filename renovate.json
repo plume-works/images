@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "Release wait: docs/adr/0019-renovate-release-wait.md. No hourly limit, so a pin bump never waits behind others. The ignored preset would hide the pins under tests/",
   "extends": [
-    "config:recommended",
+    "github>plume-works/agent-main//renovate/default",
     "docker:pinDigests",
     "helpers:pinGitHubActionDigestsToSemver"
   ],
