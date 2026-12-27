@@ -61,6 +61,12 @@ def found_services_inactive(workspace):
     assert notes(workspace)[4] == 'inactive'
 
 
+@then(parsers.parse('the startup script did not say "{text}"'))
+def startup_silent(workspace, text):
+    # mise run fails on the missing tools too, before the hook's own commands.
+    assert text not in workspace.startup()[1]
+
+
 @then('the start hook has not run')
 def not_run(workspace):
     assert not workspace.dev.ok('test', '-e', NOTES)
