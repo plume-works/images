@@ -8,6 +8,7 @@ workspaces will be. Both are deleted at the end.
 import argparse
 import json
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
@@ -137,8 +138,17 @@ def commits_carry_the_account(workspace: Workspace) -> None:
 
 def git_push_works(workspace: Workspace) -> None:
     branch = shlex.quote(workspace.name)
-    workspace.run(f'git push -q origin HEAD:refs/heads/{branch}')
-    workspace.run(f'git push -q origin --delete {branch}')
+    delete = f'git push -q origin --delete {branch}'
+    try:
+        workspace.run(f'git push -q origin HEAD:refs/heads/{branch}')
+    except Failed, KeyboardInterrupt:
+        # It may have reached the remote all the same.
+        try:
+            workspace.run(delete)
+        except Failed:
+            print(f'Look for a branch {branch} left in the repository', file=sys.stderr)
+        raise
+    workspace.run(delete)
 
 
 def killed_opencode_comes_back(workspace: Workspace) -> None:
@@ -183,7 +193,6 @@ CHECKS = {
     'code-server answers': code_server_answers,
     'home survives the update': home_survived,
     "the Docker engine's images do not survive it": docker_images_did_not_survive,
-    'it stops within the grace period': stops_within_the_grace_period,
 }
 
 
@@ -197,7 +206,7 @@ def passes(title: str, check, *args) -> bool:
     return True
 
 
-def check_template(name: str, repo_url: str, variables: list[str], cleanup: list[tuple[str, ...]]) -> bool:
+def check_template(name: str, repo_url: str, variables: list[str], keep: bool, cleanup: list[tuple[str, ...]]) -> bool:
     workspace = Workspace(name)
     push = ('templates', 'push', name, '-y', *(f'--variable={v}' for v in variables))
 
@@ -217,6 +226,12 @@ def check_template(name: str, repo_url: str, variables: list[str], cleanup: list
     state = workspace.startup_state()
     results = [passes('the startup script succeeds', expect, state, 'ready', 'the state of the agent')]
     results += [passes(title, check, workspace) for title, check in CHECKS.items()]
+    stops = 'it stops within the grace period'
+    if keep and not all(results):
+        # A stop removes the container, and with it what there is to look into.
+        print(f'skip  {stops}', flush=True)
+        return False
+    results.append(passes(stops, stops_within_the_grace_period, workspace))
     return all(results)
 
 
@@ -236,13 +251,18 @@ def main() -> int:
     name = f'template-check-{time.strftime("%m%d-%H%M%S")}'
     cleanup: list[tuple[str, ...]] = []
     passed = False
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, signal.default_int_handler)
     try:
-        passed = check_template(name, args.repo_url, args.variable, cleanup)
+        passed = check_template(name, args.repo_url, args.variable, args.keep, cleanup)
     except (Failed, OSError) as e:
         print(f'ERROR: could not finish the check: {e}', file=sys.stderr)
     except KeyboardInterrupt:
         print('ERROR: interrupted', file=sys.stderr)
     finally:
+        # The coder commands below inherit this, so that a second Ctrl-C does not stop them either.
+        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(number, signal.SIG_IGN)
         if args.keep:
             print(f'Kept the template and workspace {name}')
             cleanup.clear()

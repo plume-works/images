@@ -68,7 +68,7 @@ image change, first point `main.tf` at the pull request's `pr-N` image.
 
 Check by hand what the script cannot:
 
-1. The OpenCode button opens its web UI, and VS Code Desktop opens the repository.
+1. The OpenCode button opens its web UI, and VS Code Desktop and code-server open the repository.
 2. After a `/login` in `claude`, Claude remote control connects.
 3. A running workspace comes back after the Docker host reboots (or `sudo systemctl restart docker` on it, which
    interrupts every workspace there): the agent reconnects and the agent services are active again.
