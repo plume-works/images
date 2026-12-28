@@ -1,15 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Release wait: docs/adr/0019-renovate-release-wait.md. No hourly limit, so a pin bump never waits behind others. The ignored preset would hide the pins under tests/",
-  "extends": [
-    "github>plume-works/agent-main//renovate/default",
-    "docker:pinDigests",
-    "helpers:pinGitHubActionDigestsToSemver"
-  ],
+  "description": "The ignored preset would hide the pins under tests/",
+  "extends": ["github>plume-works/agent-main//renovate/standard"],
   "ignorePresets": [":ignoreModulesAndTests"],
-  "automerge": true,
-  "prHourlyLimit": 0,
-  "minimumReleaseAge": "3 days",
   "customDatasources": {
     "ubuntu-snapshot": {
       "description": "The Ubuntu archive snapshot the core image's apt uses (docs/adr/0022-all-inputs-are-pinned.md). The snapshot service lists no snapshots and takes any timestamp, so the latest is the moment the security pocket last changed, read from its InRelease Date line (a snapshot at that moment includes it). The suite is the codename of the core image's Ubuntu release: change it with that release",
@@ -20,43 +13,6 @@
       ]
     }
   },
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "The quill-gha commit whose review workflow ai-responder.yml calls. It has no releases, so the pin follows main",
-      "managerFilePatterns": ["/^\\.github/workflows/ai-responder\\.yml$/"],
-      "matchStrings": ["uses: plume-works/quill-gha/\\S+@(?<currentDigest>[0-9a-f]{40}) # (?<currentValue>\\S+)"],
-      "depNameTemplate": "https://github.com/plume-works/quill-gha",
-      "datasourceTemplate": "git-refs"
-    },
-    {
-      "customType": "regex",
-      "description": "Docker images of pre-commit hooks",
-      "managerFilePatterns": ["/^\\.pre-commit-config\\.yaml$/"],
-      "matchStrings": ["(?<depName>[a-z0-9./-]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
-      "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "description": "<NAME>_VERSION pins below a `# renovate:` comment in Dockerfiles and image tests",
-      "managerFilePatterns": ["/(^|/)Dockerfile$/", "/^tests/.+\\.py$/"],
-      "matchStrings": [
-        "# renovate: datasource=(?<datasource>[a-z.-]+?) depName=(?<depName>[^\\s]+?)(?: packageName=(?<packageName>[^\\s]+?))?(?: versioning=(?<versioning>[^\\s]+?))?(?: extractVersion=(?<extractVersion>[^\\s]+?))?\\s+(?:ARG )?[A-Z0-9_]+?_VERSION(?: = '|=)(?<currentValue>[^\\s']+)"
-      ],
-      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver-coerced{{/if}}",
-      "extractVersionTemplate": "{{#if extractVersion}}{{{extractVersion}}}{{else}}^v?(?<version>.+)${{/if}}"
-    },
-    {
-      "customType": "regex",
-      "description": "Quoted attribute pins below a `# renovate:` comment in the Coder template",
-      "managerFilePatterns": ["/(^|/)[^/]+\\.tf$/"],
-      "matchStrings": [
-        "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>[^\\s]+?)(?: extractVersion=(?<extractVersion>[^\\s]+?))?\\s+[a-z_]+\\s*=\\s*\"(?<currentValue>[^\"]+)\""
-      ],
-      "versioningTemplate": "semver-coerced",
-      "extractVersionTemplate": "{{#if extractVersion}}{{{extractVersion}}}{{else}}^v?(?<version>.+)${{/if}}"
-    }
-  ],
   "packageRules": [
     {
       "description": "The Ubuntu snapshot bumps with no release wait: it carries security fixes, and Ubuntu's updates have already passed its own -proposed testing. The archive changes several times a day, so it bumps only in an early-morning window (UTC), which keeps it to about one rebuild a day",
@@ -65,39 +21,10 @@
       "schedule": ["* 0-3 * * *"]
     },
     {
-      "description": "An x.y.0 release waits longer than the default, since those usually carry the most bugs. Renovate knows only `version` when it picks a release, and only `newVersion` when it sets the branch's stability check, so `matchNewValue` would let the release through",
-      "matchJsonata": [
-        "$contains(version, /^v?\\d+\\.\\d+\\.0$/)",
-        "$contains(newVersion, /^v?\\d+\\.\\d+\\.0$/)"
-      ],
-      "minimumReleaseAge": "10 days"
-    },
-    {
-      "description": "The 1Password CLI is looked up as its official Docker image: Renovate's default for mise's op is the tags of a GitHub repository that is not public. mise.toml holds a plain version, so no digest is pinned. Strict semver, because semver-coerced takes a beta's tag for the release it precedes",
-      "matchManagers": ["mise"],
-      "matchDepNames": ["op"],
-      "overrideDatasource": "docker",
-      "overridePackageName": "1password/op",
-      "versioning": "semver",
-      "pinDigests": false
-    },
-    {
-      "description": "Docker's packages are looked up in the apt repository the core image installs them from, which publishes a release hours or days after GitHub does, so Renovate proposes only versions that install. The suite is the codename of the core image's Ubuntu release: change it with that release. The apt repository publishes no release timestamps, so these updates skip the release wait rather than being held forever. Turning the wait off, rather than letting it pass without a timestamp, keeps Renovate from reporting every bump as a repository problem. This rule comes after the x.y.0 rule so that rule cannot bring the wait back",
+      "description": "Docker's packages are looked up in the apt repository the core image installs them from, which publishes a release hours or days after GitHub does, so Renovate proposes only versions that install. The suite is the codename of the core image's Ubuntu release: change it with that release",
       "matchDatasources": ["deb"],
       "matchPackageNames": ["docker-*", "containerd.io"],
-      "registryUrls": ["https://download.docker.com/linux/ubuntu?suite=resolute&components=stable&binaryArch=amd64"],
-      "minimumReleaseAge": null
-    },
-    {
-      "description": "Terraform modules from the Coder registry bump with no release wait: the registry publishes no release timestamps, so the wait would hold every update forever, silently",
-      "matchDatasources": ["terraform-module"],
-      "matchPackageNames": ["registry.coder.com/**"],
-      "minimumReleaseAge": null
-    },
-    {
-      "description": "Commits followed on a branch bump with no release wait: git refs carry no timestamps, so the wait would hold every update forever",
-      "matchDatasources": ["git-refs"],
-      "minimumReleaseAge": null
+      "registryUrls": ["https://download.docker.com/linux/ubuntu?suite=resolute&components=stable&binaryArch=amd64"]
     },
     {
       "description": "Child Dockerfiles default BASE_IMAGE to our own image for plain local builds; CI always builds them on this commit's parent. Never pin or bump it.",
@@ -106,11 +33,10 @@
       "enabled": false
     },
     {
-      "description": "Digests of our own images (.devcontainer.json, the Coder template): one grouped pull request as soon as edge moves, with no release wait (GHCR publishes no release timestamps, and CI already built and tested edge).",
+      "description": "Digests of our own images (.devcontainer.json, the Coder template): one grouped pull request as soon as edge moves",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/plume-works/**"],
-      "groupName": "plume-works images",
-      "minimumReleaseAge": null
+      "groupName": "plume-works images"
     }
   ]
 }
