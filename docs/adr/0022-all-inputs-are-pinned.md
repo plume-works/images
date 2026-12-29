@@ -15,5 +15,6 @@ could be shown to be unchanged.
 - Packages installed later, in a container or CI job running an image, come from the image's snapshot too,
   matching the image's own packages, until a newer image.
 - Docker's apt repository has no snapshots, so each of its packages is pinned on its own.
-- The snapshot skips the release wait of [ADR 0019](0019-renovate-release-wait.md): it carries security fixes,
-  and Ubuntu's updates have already passed its own testing.
+- The snapshot skips the release wait of
+  [ADR-0001 of plume-works/agent-main](https://github.com/plume-works/agent-main/blob/main/docs/knowledge/data/adr/0001-one-renovate-standard-for-every-repository.md):
+  it carries security fixes, and Ubuntu's updates have already passed its own testing.
