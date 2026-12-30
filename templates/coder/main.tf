@@ -167,7 +167,7 @@ resource "coder_app" "opencode" {
 resource "docker_image" "main" {
   # Renovate proposes digest bumps: its terraform manager reads a docker_image name only as a literal string, so
   # keep the reference here, not in a local or variable.
-  name         = "ghcr.io/plume-works/coder-template:edge@sha256:184f396e7a4c97d4ba6c5d220a4ef2ab2b4833f92934f093a80448c5fc6c1b99"
+  name         = "ghcr.io/plume-works/coder-template:edge@sha256:ecfeefbbfd292e3f8e50eb843f2852acbea5e926dbb13c5d129b9ec724e17d83"
   keep_locally = true
 }
 
