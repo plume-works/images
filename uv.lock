@@ -98,15 +98,15 @@ wheels = [
 
 [[package]]
 name = "hadolint-py"
-version = "2.17.0.0"
+version = "2.18.0.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/c4/79/506395023e5c15e0bd05d9c84cbc1d64721c2ae4572634d672a26f4b9522/hadolint_py-2.17.0.0.tar.gz", hash = "sha256:631e7c500da2907c9adcdd886f53c905ee34a85f58b1f7f3d81a47aa5d106144", size = 15925, upload-time = "2026-12-19T11:34:09.642Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4f/5c/f8f37f601b9034466f4ecca2a13c4eaef758a54d2d7c723b6f799fe80471/hadolint_py-2.18.0.0.tar.gz", hash = "sha256:60bb7d1a5aa33547df3963135bc8bf16c9aa0fd785f27c91bda7dc94cf8ed6c7", size = 15873, upload-time = "2026-12-30T12:45:08.156Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2a/6a/a745adac29011cacde22ac1237e1a8ff6dd1034191e400e1bf0d743dc80d/hadolint_py-2.17.0.0-py3-none-macosx_10_15_x86_64.whl", hash = "sha256:854c2cde7a7f5cae5c0d3dc6fecddd0176a91c89de70ba419d9e34eccaab2af6", size = 4989169, upload-time = "2026-12-19T11:33:56.644Z" },
-    { url = "https://files.pythonhosted.org/packages/1a/e2/2e58cb0a210a345f8b489286dc1656cdec38bb81ad5907ec63adda1445a2/hadolint_py-2.17.0.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:d0ec98a15e9d375bb0bd7521c13ed48245531d648215351cd1c2b0bf6326001e", size = 19749054, upload-time = "2026-12-19T11:33:58.978Z" },
-    { url = "https://files.pythonhosted.org/packages/5f/84/44b6e0e53b7948a4aa6e7e7014fcdc7d7d3cd68f6ec6a553e16ee264d11c/hadolint_py-2.17.0.0-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:071967959a1d666d53a7daf78ebcaa21f6e5133e582a1187a59153cce61bdbdf", size = 11975834, upload-time = "2026-12-19T11:34:01.903Z" },
-    { url = "https://files.pythonhosted.org/packages/e7/e5/0580efb3d63528de79569cb98697255c11ee1ceafa36db1be0a3724f98ae/hadolint_py-2.17.0.0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:8223927ce540133b514939fb4c1806b07067c635ca100c95faec91a0cc440e16", size = 11183919, upload-time = "2026-12-19T11:34:04.781Z" },
-    { url = "https://files.pythonhosted.org/packages/f0/16/3d4d747ac19541b2bdcc6c6427b7dd254bd87a259844274447f79f852d81/hadolint_py-2.17.0.0-py3-none-win_amd64.whl", hash = "sha256:72712349cfcb56e6cc27db76c8912218b8b83e69930516671f7d392aa266d2ce", size = 14483541, upload-time = "2026-12-19T11:34:07.617Z" },
+    { url = "https://files.pythonhosted.org/packages/67/96/592577803bcffd4521adcff77de3a652542587baaba1b8d3d5f3cf1297ad/hadolint_py-2.18.0.0-py3-none-macosx_10_15_x86_64.whl", hash = "sha256:9b5c47c60e1f5ad08df1b4ebea18e7655afb829dedfc616c1c71868014134c1d", size = 5133255, upload-time = "2026-12-30T12:44:57.52Z" },
+    { url = "https://files.pythonhosted.org/packages/39/26/0fd56d1b0a727b58eab2a67c79291adba14d5266b912e8c9781f2a9915f0/hadolint_py-2.18.0.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:a4fa095e04fb16d67bd89b69d1b7b22b9f8fddb5598ae51ff9acbe227e23b646", size = 19895127, upload-time = "2026-12-30T12:44:59.442Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/a2/4eb6070d899306ff95f0d3ba1d2f3a57b4d7be991279f6d2d7a4bd245a0b/hadolint_py-2.18.0.0-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:8eaaee8904cb3bb18ec04be29efc5bbf56ed82404dc08c250500651dd32374d0", size = 12078231, upload-time = "2026-12-30T12:45:01.837Z" },
+    { url = "https://files.pythonhosted.org/packages/15/2a/223cdce0b43860744435172f727ff2c80c8808f7a628c8181018b85b57a0/hadolint_py-2.18.0.0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:eb294cec26ad4fe1684ec90dd6b5abe5efa904ec03f68035898eb7deff23d2fe", size = 11285771, upload-time = "2026-12-30T12:45:04.193Z" },
+    { url = "https://files.pythonhosted.org/packages/9e/25/5d058191329770bc247f97944de49383fc6ccd13308b1cd657235dae7fd4/hadolint_py-2.18.0.0-py3-none-win_amd64.whl", hash = "sha256:16cdf57e97b14745ff1b8cac54f489a1c2e2689b6339a56cfc742599964d5c43", size = 14600804, upload-time = "2026-12-30T12:45:06.301Z" },
 ]
 
 [[package]]
@@ -146,7 +146,7 @@ test = [
 [package.metadata.requires-dev]
 dev = [
     { name = "actionlint-kjanat", specifier = "==1.17.1" },
-    { name = "hadolint-py", specifier = "==2.17.0.0" },
+    { name = "hadolint-py", specifier = "==2.18.0.0" },
     { name = "pre-commit", specifier = "==4.7.0" },
     { name = "pre-commit-hooks", specifier = "==6.0.0" },
     { name = "pytest", specifier = "==9.2.0" },
